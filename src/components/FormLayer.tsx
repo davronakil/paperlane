@@ -1,16 +1,30 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import type { FormField } from '../lib/types';
 import { boxCss, type Geom } from '../lib/geom';
+import { labelHitsFor, type TextBox } from '../lib/labels';
 import { useStore } from '../state/store';
 
 interface Props {
   fields: FormField[];
   geom: Geom;
+  texts?: TextBox[];
+  /** When true, clicking a checkbox/radio caption toggles the control. */
+  labelClicks?: boolean;
 }
 
-function FormLayerBase({ fields, geom }: Props) {
+function FormLayerBase({ fields, geom, texts = [], labelClicks = false }: Props) {
   const values = useStore((s) => s.formValues);
   const setFieldValue = useStore((s) => s.setFieldValue);
+  const labels = useMemo(() => labelHitsFor(fields, texts), [fields, texts]);
+
+  const toggle = (f: { name: string; type: string; exportValue?: string }) => {
+    if (f.type === 'checkbox') {
+      const on = !!values[f.name];
+      setFieldValue(f.name, on ? '' : 'on');
+      return;
+    }
+    if (f.exportValue) setFieldValue(f.name, f.exportValue);
+  };
 
   return (
     <>
@@ -113,6 +127,26 @@ function FormLayerBase({ fields, geom }: Props) {
             maxLength={f.maxLength}
             readOnly={f.readOnly}
             onChange={(e) => setFieldValue(f.name, e.target.value)}
+          />
+        );
+      })}
+      {labels.map((hit, i) => {
+        const css = boxCss(geom, hit.x, hit.y, hit.w, hit.h);
+        return (
+          <button
+            key={`lbl::${hit.name}::${hit.exportValue ?? ''}::${i}`}
+            type="button"
+            className="field-label-hit"
+            tabIndex={-1}
+            title={hit.type === 'checkbox' ? 'Toggle checkbox' : 'Select option'}
+            style={{
+              ...css,
+              pointerEvents: labelClicks ? 'auto' : 'none',
+            }}
+            onClick={() => {
+              if (!labelClicks) return;
+              toggle(hit);
+            }}
           />
         );
       })}

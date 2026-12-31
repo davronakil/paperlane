@@ -11,7 +11,8 @@
     "app": "bash mac/build.sh",
     "app:debug": "bash mac/build.sh debug",
     "app:install": "bash mac/build.sh && bash mac/install.sh",
-    "fixtures": "node scripts/make-fixtures.mjs"
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "test": "node --experimental-strip-types --test scripts/paperlane.test.mjs"
   },
   "dependencies": {
     "@pdf-lib/standard-fonts": "^1.0.0",

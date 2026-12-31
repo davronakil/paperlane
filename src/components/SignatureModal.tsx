@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { trimCanvas } from '../lib/util';
+import { canvasFromFile, processSignatureCanvas } from '../lib/signature';
+import { imageHasUsefulAlpha } from '../lib/signature-pixels';
 import { IcTrash, IcX } from './Icons';
 
 // System script faces — no webfont to download, so this works offline and
@@ -26,8 +28,15 @@ export function SignatureModal({ kind, onClose }: Props) {
   const [ink, setInk] = useState(INK[0]);
   const [uploaded, setUploaded] = useState<string | null>(null);
   const [hasInk, setHasInk] = useState(false);
+  const [removeBg, setRemoveBg] = useState(true);
+  const [bgThreshold, setBgThreshold] = useState(72);
+  const [dropOver, setDropOver] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [hasSource, setHasSource] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sourceCanvas = useRef<HTMLCanvasElement | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const addStamp = useStore((s) => s.addStamp);
   const stamps = useStore((s) => s.stamps);
   const removeStamp = useStore((s) => s.removeStamp);
@@ -151,24 +160,57 @@ export function SignatureModal({ kind, onClose }: Props) {
     onClose();
   };
 
-  const onUpload = (f: File | undefined) => {
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      const src = String(r.result);
-      // normalise to PNG so pdf-lib can embed it
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = img.naturalWidth;
-        c.height = img.naturalHeight;
-        c.getContext('2d')!.drawImage(img, 0, 0);
-        setUploaded(c.toDataURL('image/png'));
-      };
-      img.src = src;
-    };
-    r.readAsDataURL(f);
+  const applyImage = (canvas: HTMLCanvasElement, knock: boolean, threshold: number) => {
+    const result = processSignatureCanvas(canvas, {
+      removeBackground: knock,
+      threshold,
+    });
+    if (!result) {
+      notify('That image has no visible ink after removing the background.');
+      setUploaded(null);
+      return;
+    }
+    setUploaded(result.src);
   };
+
+  const onUpload = async (f: File | undefined) => {
+    if (!f) return;
+    if (!f.type.startsWith('image/') && !/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(f.name)) {
+      notify('Choose a PNG, JPEG or other image file.');
+      return;
+    }
+    setImageBusy(true);
+    try {
+      const canvas = await canvasFromFile(f);
+      sourceCanvas.current = canvas;
+      setHasSource(true);
+      const ctx = canvas.getContext('2d')!;
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const hadAlpha = imageHasUsefulAlpha(pixels);
+      const knock = !hadAlpha;
+      setRemoveBg(knock);
+      applyImage(canvas, knock, bgThreshold);
+    } catch {
+      notify('Could not read that image.');
+    } finally {
+      setImageBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    const canvas = sourceCanvas.current;
+    if (!canvas || tab !== 'image') return;
+    const result = processSignatureCanvas(canvas, {
+      removeBackground: removeBg,
+      threshold: bgThreshold,
+    });
+    if (!result) {
+      notify('That image has no visible ink after removing the background.');
+      setUploaded(null);
+      return;
+    }
+    setUploaded(result.src);
+  }, [removeBg, bgThreshold, tab, notify]);
 
   return (
     <div className="backdrop" onMouseDown={onClose}>
@@ -277,17 +319,73 @@ export function SignatureModal({ kind, onClose }: Props) {
           {tab === 'image' && (
             <>
               <input
+                ref={fileRef}
                 type="file"
                 accept="image/*"
-                onChange={(e) => onUpload(e.target.files?.[0])}
+                hidden
+                onChange={(e) => {
+                  onUpload(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
               />
+              <button
+                type="button"
+                className={`sig-drop${dropOver ? ' over' : ''}`}
+                onClick={() => fileRef.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDropOver(true);
+                }}
+                onDragLeave={() => setDropOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDropOver(false);
+                  onUpload(e.dataTransfer.files?.[0]);
+                }}
+              >
+                {imageBusy
+                  ? 'Reading image…'
+                  : uploaded
+                    ? 'Drop a different image, or click to choose one'
+                    : 'Drop a signature image here, or click to choose one'}
+              </button>
               {uploaded && (
-                <div className="sig-preview" style={{ marginTop: 12 }}>
+                <div className="sig-preview checker" style={{ marginTop: 12 }}>
                   <img src={uploaded} alt="signature" />
                 </div>
               )}
+              {hasSource && (
+                <div className="sig-bg-controls">
+                  <label className="row" style={{ marginBottom: 8 }}>
+                    <input
+                      type="checkbox"
+                      checked={removeBg}
+                      onChange={(e) => setRemoveBg(e.target.checked)}
+                    />
+                    Remove paper background
+                  </label>
+                  {removeBg && (
+                    <label className="row" style={{ marginBottom: 0 }}>
+                      <span style={{ color: 'var(--text-2)', flex: 'none' }}>
+                        Strength
+                      </span>
+                      <input
+                        type="range"
+                        min={40}
+                        max={95}
+                        step={1}
+                        value={bgThreshold}
+                        onChange={(e) => setBgThreshold(Number(e.target.value))}
+                        style={{ flex: 1 }}
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
               <p style={{ color: 'var(--text-3)', fontSize: 12 }}>
-                A PNG with a transparent background works best.
+                Photos and scans on white paper work — the background is knocked
+                out so the ink sits on the page. A PNG that is already
+                transparent is kept as-is unless you turn removal on.
               </p>
             </>
           )}

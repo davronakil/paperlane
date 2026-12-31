@@ -15,6 +15,7 @@ import { BoxAnnos } from './BoxAnnos';
 import { FormLayer } from './FormLayer';
 import { TextEditLayer } from './TextEditLayer';
 import { uid } from '../lib/util';
+import { textBoxesFromPdfItems, type TextBox } from '../lib/labels';
 
 const DRAW_TOOLS = new Set(['ink', 'eraser', 'text', 'note', 'rect', 'ellipse', 'line', 'arrow']);
 const MARKUP_TOOLS = new Set(['highlight', 'underline', 'strike']);
@@ -58,6 +59,7 @@ export function Page({
   const [near, setNear] = useState(false);
   const [draft, setDraft] = useState<Anno | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [texts, setTexts] = useState<TextBox[]>([]);
 
   const tool = useStore((s) => s.tool);
   const zoom = useStore((s) => s.zoom);
@@ -155,8 +157,8 @@ export function Page({
     const task = page.render({
       canvasContext: ctx as any,
       viewport: geom.vp,
-      // draw form widgets ourselves; keep static annotations from the file
-      annotationMode: pdfjsLib.AnnotationMode.ENABLE,
+      // HTML overlays draw the widgets; keep static annotations from the file
+      annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS,
     });
     task.promise.catch(() => {});
     return () => task.cancel();
@@ -183,6 +185,18 @@ export function Page({
       /* a render was still settling — it will be cleaned up next time */
     }
   }, [near, page]);
+
+  // ---- caption text, used so a click on a checkbox label toggles it -----
+  useEffect(() => {
+    if (!page) return;
+    let cancelled = false;
+    page.getTextContent().then((tc) => {
+      if (!cancelled) setTexts(textBoxesFromPdfItems(tc.items as unknown[]));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [page]);
 
   // ---- text layer -------------------------------------------------------
   useEffect(() => {
@@ -540,7 +554,12 @@ export function Page({
               }}
             >
               {pageFields.length > 0 && (
-                <FormLayer fields={pageFields} geom={geom} />
+                <FormLayer
+                  fields={pageFields}
+                  geom={geom}
+                  texts={texts}
+                  labelClicks={tool === 'select' && !pendingStamp}
+                />
               )}
               <TextEditLayer
                 page={idx}
