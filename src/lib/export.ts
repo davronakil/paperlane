@@ -355,6 +355,30 @@ async function drawAnno(
       page.node.addAnnot(ref);
       break;
     }
+    case 'check': {
+      const x1 = a.x + a.w * 0.18;
+      const y1 = a.y + a.h * 0.48;
+      const x2 = a.x + a.w * 0.42;
+      const y2 = a.y + a.h * 0.22;
+      const x3 = a.x + a.w * 0.84;
+      const y3 = a.y + a.h * 0.78;
+      const thickness = Math.max(1.1, a.w * 0.12);
+      page.drawLine({
+        start: { x: x1, y: y1 },
+        end: { x: x2, y: y2 },
+        thickness,
+        color: rgb(0.08, 0.08, 0.1),
+        lineCap: LineCapStyle.Round,
+      });
+      page.drawLine({
+        start: { x: x2, y: y2 },
+        end: { x: x3, y: y3 },
+        thickness,
+        color: rgb(0.08, 0.08, 0.1),
+        lineCap: LineCapStyle.Round,
+      });
+      break;
+    }
     case 'image': {
       try {
         const img = await getImage(a.src);

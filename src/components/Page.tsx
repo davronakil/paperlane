@@ -16,6 +16,11 @@ import { FormLayer } from './FormLayer';
 import { TextEditLayer } from './TextEditLayer';
 import { uid } from '../lib/util';
 import { textBoxesFromPdfItems, type TextBox } from '../lib/labels';
+import {
+  boxesNotCoveredByFields,
+  findPrintedSquares,
+  type PrintedBox,
+} from '../lib/printedBoxes';
 
 const DRAW_TOOLS = new Set(['ink', 'eraser', 'text', 'note', 'rect', 'ellipse', 'line', 'arrow']);
 const MARKUP_TOOLS = new Set(['highlight', 'underline', 'strike']);
@@ -60,6 +65,7 @@ export function Page({
   const [draft, setDraft] = useState<Anno | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [texts, setTexts] = useState<TextBox[]>([]);
+  const [printed, setPrinted] = useState<PrintedBox[]>([]);
 
   const tool = useStore((s) => s.tool);
   const zoom = useStore((s) => s.zoom);
@@ -160,9 +166,19 @@ export function Page({
       // HTML overlays draw the widgets; keep static annotations from the file
       annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS,
     });
-    task.promise.catch(() => {});
+    task.promise
+      .then(() => {
+        if (!canvasRef.current || !geom) return;
+        try {
+          const squares = findPrintedSquares(canvasRef.current, geom);
+          setPrinted(boxesNotCoveredByFields(squares, pageFields));
+        } catch {
+          setPrinted([]);
+        }
+      })
+      .catch(() => {});
     return () => task.cancel();
-  }, [page, geom, near]);
+  }, [page, geom, near, pageFields]);
 
   // A rendered page holds a full-resolution bitmap — roughly 19 MB at fit-width
   // on a Retina display. Keeping every page that has ever scrolled past would
@@ -281,6 +297,8 @@ export function Page({
         hit = px > a.x && px < a.x + a.w && py > a.y && py < a.y + a.h;
       } else if (a.kind === 'note') {
         hit = px > a.x && px < a.x + 22 && py > a.y && py < a.y + 22;
+      } else if (a.kind === 'check') {
+        hit = px > a.x && px < a.x + a.w && py > a.y && py < a.y + a.h;
       }
       if (hit) {
         removeAnno(a.id);
@@ -553,11 +571,13 @@ export function Page({
                 transform: pdfSpaceTransform(geom),
               }}
             >
-              {pageFields.length > 0 && (
+              {(pageFields.length > 0 || printed.length > 0) && (
                 <FormLayer
                   fields={pageFields}
                   geom={geom}
                   texts={texts}
+                  printed={printed}
+                  page={idx}
                   labelClicks={tool === 'select' && !pendingStamp}
                 />
               )}

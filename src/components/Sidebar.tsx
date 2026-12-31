@@ -216,6 +216,7 @@ const LABEL: Record<string, string> = {
   line: 'Line',
   arrow: 'Arrow',
   image: 'Signature',
+  check: 'Check mark',
 };
 
 function AnnoList() {

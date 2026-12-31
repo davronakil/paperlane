@@ -446,6 +446,14 @@ button { font: inherit; color: inherit; }
   accent-color: var(--accent);
   cursor: pointer;
 }
+.check-hit {
+  position: absolute;
+  margin: 0;
+  cursor: pointer;
+}
+.check-hit .field {
+  position: absolute;
+}
 .field-label-hit {
   position: absolute;
   margin: 0;
@@ -457,6 +465,43 @@ button { font: inherit; color: inherit; }
 .fields-hidden .field { border-color: transparent; background: transparent; }
 textarea.field { resize: none; }
 select.field { padding: 0; }
+.field.comb {
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  overflow: visible;
+  background: rgba(47,107,255,.06);
+}
+.comb-cell {
+  display: grid;
+  place-items: center;
+  font-family: Helvetica, Arial, sans-serif;
+  color: #111;
+  pointer-events: none;
+}
+.comb-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  border: none;
+  background: transparent;
+  cursor: text;
+}
+.printed-box {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #111;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.printed-box.on { color: #111; }
+.fields-hidden .printed-box { border-color: transparent; }
 
 /* ---------- misc chrome ---------- */
 .zoomlabel {

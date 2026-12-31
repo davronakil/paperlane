@@ -8,6 +8,7 @@ import { Welcome } from './components/Welcome';
 import { SignatureModal } from './components/SignatureModal';
 import { buildPdf, extractPages, lastTextEditResult, mergePdfs } from './lib/export';
 import { fontSizeMap } from './lib/forms';
+import { applyPdfJsFormValues } from './lib/pdfFields';
 import { downloadBlob, formatBytes } from './lib/util';
 import { base64ToBytes, isNative, native, registerNativeHost } from './lib/native';
 import {
@@ -115,30 +116,46 @@ export default function App() {
   };
 
   // ---- saving -----------------------------------------------------------
-  /** pdf-lib cannot re-encrypt, so edits written into a protected PDF are
-   *  silently dropped by any reader. Refuse rather than hand back a file that
-   *  looks right and has lost the work. */
-  const encryptionWouldLoseWork = () => {
-    if (s.encrypted && s.dirty) {
-      setBlockedByEncryption(true);
-      setMenuOpen(false);
-      return true;
-    }
-    return false;
+  /** pdf-lib cannot re-encrypt, so annotation edits written into a protected
+   *  PDF would be dropped. Form values can still be saved through pdf.js. */
+  const encryptionWouldLoseWork = (allowFormSave = false) => {
+    if (!s.encrypted || !s.dirty) return false;
+    const onlyForms =
+      !s.annos.length &&
+      !s.textEdits.length &&
+      s.pages.every((p, i) => !p.deleted && p.rotation === 0 && p.index === i);
+    if (allowFormSave && onlyForms && s.pdf) return false;
+    setBlockedByEncryption(true);
+    setMenuOpen(false);
+    return true;
   };
 
   const save = async (flatten: boolean) => {
-    if (!s.bytes || encryptionWouldLoseWork()) return;
+    if (!s.bytes || encryptionWouldLoseWork(true)) return;
     setBusy(true);
     try {
-      const out = await buildPdf(s.bytes, {
-        annos: s.annos,
-        formValues: s.formValues,
-        fieldFontSizes: fontSizeMap(s.fields),
-        textEdits: s.textEdits,
-        pages: s.pages,
-        flattenForm: flatten,
-      });
+      let out: Uint8Array;
+      if (!s.libWritable && s.pdf) {
+        applyPdfJsFormValues(s.pdf, s.fields, s.formValues);
+        out = await s.pdf.saveDocument();
+        if (flatten) s.notify('Form values were saved. Flattening is not available on this protected file.');
+      } else {
+        out = await buildPdf(s.bytes, {
+          annos: s.annos,
+          formValues: s.formValues,
+          fieldFontSizes: {
+            ...fontSizeMap(s.fields),
+            ...Object.fromEntries(
+              Object.entries(s.fieldLayout)
+                .filter(([, lay]) => lay.fontSize)
+                .map(([name, lay]) => [name, lay.fontSize!]),
+            ),
+          },
+          textEdits: s.textEdits,
+          pages: s.pages,
+          flattenForm: flatten,
+        });
+      }
       if (lastTextEditResult.skipped.length) {
         const n = lastTextEditResult.skipped.length;
         s.notify(
@@ -696,10 +713,10 @@ export default function App() {
             </div>
             <div className="modal-body" style={{ color: 'var(--text-2)' }}>
               <p style={{ marginTop: 0 }}>
-                Paperlane can read and fill a protected PDF, but it cannot write
-                changes back into one — the encryption cannot be reapplied, so
-                every annotation and form entry would be missing from the saved
-                file without any sign that it had gone.
+                Paperlane can fill the form on a protected PDF and save those
+                entries. Marks drawn on the page, signatures, and page edits
+                cannot be written back, because the encryption cannot be
+                reapplied and that work would be missing from the saved file.
               </p>
               <p style={{ marginBottom: 0 }}>
                 Remove the password from the original first, then reopen it here.

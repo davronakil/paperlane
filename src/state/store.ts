@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { PDFDocument } from 'pdf-lib';
 import type {
   Anno,
+  FieldLayout,
   FontKey,
   FormField,
   PageState,
@@ -10,6 +11,7 @@ import type {
 } from '../lib/types';
 import { loadPdf, type PDFDocumentProxy } from '../lib/pdfjs';
 import { readFormFields } from '../lib/forms';
+import { readPdfJsFields } from '../lib/pdfFields';
 import { uid } from '../lib/util';
 import { forgetScans, type TextEdit } from '../lib/textedit';
 
@@ -25,6 +27,7 @@ export interface StampAsset {
 interface Snapshot {
   annos: Anno[];
   formValues: Record<string, string>;
+  fieldLayout: Record<string, FieldLayout>;
   pages: PageState[];
   textEdits: TextEdit[];
 }
@@ -48,6 +51,10 @@ interface State {
   annos: Anno[];
   fields: FormField[];
   formValues: Record<string, string>;
+  fieldLayout: Record<string, FieldLayout>;
+  focusedField: string | null;
+  /** pdf-lib could rewrite this file; otherwise saves go through pdf.js */
+  libWritable: boolean;
   pages: PageState[];
   /** replacements for text baked into the page content */
   textEdits: TextEdit[];
@@ -92,6 +99,8 @@ interface State {
   updateAnno: (id: string, patch: Partial<Anno>, record?: boolean) => void;
   removeAnno: (id: string) => void;
   setFieldValue: (name: string, value: string) => void;
+  setFieldLayout: (name: string, patch: FieldLayout) => void;
+  setFocusedField: (name: string | null) => void;
   setPages: (pages: PageState[]) => void;
   setTextEdit: (page: number, runId: number, text: string, original: string) => void;
   rotatePage: (index: number, delta: number) => void;
@@ -107,6 +116,7 @@ interface State {
 const snap = (s: State): Snapshot => ({
   annos: s.annos,
   formValues: s.formValues,
+  fieldLayout: s.fieldLayout,
   pages: s.pages,
   textEdits: s.textEdits,
 });
@@ -142,6 +152,9 @@ export const useStore = create<State>((set, get) => ({
   annos: [],
   fields: [],
   formValues: {},
+  fieldLayout: {},
+  focusedField: null,
+  libWritable: true,
   pages: [],
   textEdits: [],
   dirty: false,
@@ -193,15 +206,32 @@ export const useStore = create<State>((set, get) => ({
       let fields: FormField[] = [];
       let values: Record<string, string> = {};
       let encrypted = false;
+      let libWritable = false;
+      try {
+        const perms = await pdf.getPermissions();
+        encrypted = perms != null;
+      } catch {
+        /* permission read is best-effort */
+      }
       try {
         const lib = await PDFDocument.load(bytes, { ignoreEncryption: true });
-        encrypted = lib.isEncrypted;
-        fields = readFormFields(lib);
-        for (const f of fields) {
-          if (values[f.name] === undefined) values[f.name] = f.value;
-        }
+        encrypted = encrypted || lib.isEncrypted;
+        lib.getPages();
+        libWritable = !lib.isEncrypted;
+        if (libWritable) fields = readFormFields(lib);
       } catch {
-        /* form parsing is best-effort */
+        /* encrypted or damaged xref — fall through to pdf.js widgets */
+      }
+      if (!libWritable || !fields.length) {
+        try {
+          const jsFields = await readPdfJsFields(pdf);
+          if (jsFields.length) fields = jsFields;
+        } catch {
+          /* widget discovery is best-effort */
+        }
+      }
+      for (const f of fields) {
+        if (values[f.name] === undefined) values[f.name] = f.value;
       }
       const pages: PageState[] = Array.from({ length: pdf.numPages }, (_, i) => ({
         index: i,
@@ -219,6 +249,9 @@ export const useStore = create<State>((set, get) => ({
         annos: [],
         fields,
         formValues: values,
+        fieldLayout: {},
+        focusedField: null,
+        libWritable,
         pages,
         textEdits: [],
         past: [],
@@ -250,6 +283,9 @@ export const useStore = create<State>((set, get) => ({
       annos: [],
       fields: [],
       formValues: {},
+      fieldLayout: {},
+      focusedField: null,
+      libWritable: true,
       pages: [],
       textEdits: [],
       past: [],
@@ -292,6 +328,18 @@ export const useStore = create<State>((set, get) => ({
     get().commit();
     set((s) => ({ formValues: { ...s.formValues, [name]: value }, dirty: true }));
   },
+
+  setFieldLayout: (name, patch) => {
+    set((s) => ({
+      fieldLayout: {
+        ...s.fieldLayout,
+        [name]: { ...s.fieldLayout[name], ...patch },
+      },
+      dirty: true,
+    }));
+  },
+
+  setFocusedField: (name) => set({ focusedField: name }),
 
   setPages: (pages) => {
     get().commit();

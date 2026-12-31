@@ -77,6 +77,15 @@ export interface NoteAnno extends BaseAnno {
   color: string;
 }
 
+/** A check mark drawn into a printed square that is not an AcroForm widget. */
+export interface CheckAnno extends BaseAnno {
+  kind: 'check';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface ImageAnno extends BaseAnno {
   kind: 'image';
   x: number;
@@ -93,7 +102,8 @@ export type Anno =
   | ShapeAnno
   | TextAnno
   | NoteAnno
-  | ImageAnno;
+  | ImageAnno
+  | CheckAnno;
 
 export type FontKey =
   | 'Helvetica'
@@ -126,7 +136,7 @@ export interface FormField {
   h: number;
   value: string;
   options?: string[];
-  /** for radio widgets: the export value this particular widget turns on */
+  /** radio: export value this widget turns on; checkbox: the on-value */
   exportValue?: string;
   readOnly: boolean;
   multiline: boolean;
@@ -134,6 +144,21 @@ export interface FormField {
   fontSize: number;
   /** index of the widget within the field (radio groups have several) */
   widgetIndex: number;
+  /** pdf.js annotation id, used when the file can only be written by pdf.js */
+  widgetId?: string;
+  /** text field with the Comb flag: one character per printed cell */
+  comb?: boolean;
+}
+
+/** Per-field display tweaks so typed text can be lined up with printed boxes. */
+export interface FieldLayout {
+  fontSize?: number;
+  /** extra tracking in PDF points, added between characters */
+  tracking?: number;
+  /** horizontal nudge in PDF points */
+  dx?: number;
+  /** vertical nudge in PDF points */
+  dy?: number;
 }
 
 export interface PageState {

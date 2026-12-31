@@ -13,6 +13,12 @@ import {
 } from '../src/lib/signature-pixels.ts';
 import { labelHitsFor } from '../src/lib/labels.ts';
 import { applyFormValues, readFormFields } from '../src/lib/forms.ts';
+import { readPdfJsFields, applyPdfJsFormValues } from '../src/lib/pdfFields.ts';
+import {
+  boxesNotCoveredByFields,
+  findPrintedSquaresFromImage,
+} from '../src/lib/printedBoxes.ts';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 function rgba(w, h, fill) {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -157,6 +163,73 @@ describe('form write-back', () => {
     const third = await PDFDocument.load(saved2);
     assert.equal(third.getForm().getCheckBox('applicant.newsletter').isChecked(), false);
     assert.equal(third.getForm().getCheckBox('applicant.terms').isChecked(), true);
+  });
+});
+
+describe('printed squares and comb fields', () => {
+  it('finds a hollow square drawn on the page', () => {
+    const width = 80;
+    const height = 80;
+    const data = new Uint8ClampedArray(width * height * 4);
+    data.fill(255);
+    const paint = (x, y) => {
+      const i = (y * width + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = 20;
+    };
+    for (let i = 0; i <= 12; i++) {
+      paint(20 + i, 24);
+      paint(20 + i, 36);
+      paint(20, 24 + i);
+      paint(32, 24 + i);
+    }
+    const geom = {
+      scale: 1,
+      cw: width,
+      ch: height,
+      pdfW: width,
+      pdfH: height,
+      x0: 0,
+      y0: 0,
+      rotation: 0,
+      vp: { convertToPdfPoint: (x, y) => [x, height - y] },
+    };
+    const boxes = findPrintedSquaresFromImage(data, width, height, 1, geom);
+    assert.equal(boxes.length, 1);
+    assert.ok(Math.abs(boxes[0].x - 20) < 2);
+    assert.ok(Math.abs(boxes[0].w - 12) < 2);
+  });
+
+  it('drops printed squares that already have a widget on them', () => {
+    const boxes = [{ x: 10, y: 10, w: 12, h: 12 }];
+    const fields = [{ x: 9, y: 9, w: 14, h: 14 }];
+    assert.equal(boxesNotCoveredByFields(boxes, fields).length, 0);
+    assert.equal(boxesNotCoveredByFields(boxes, []).length, 1);
+  });
+
+  it('reads a comb field and writes it back through pdf.js', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 200]);
+    const form = doc.getForm();
+    const field = form.createTextField('applicant.anumber');
+    field.setMaxLength(9);
+    field.enableCombing();
+    field.addToPage(page, { x: 40, y: 80, width: 180, height: 18 });
+    const bytes = await doc.save();
+    const loaded = await PDFDocument.load(bytes);
+    const libFields = readFormFields(loaded);
+    assert.equal(libFields.length, 1);
+    assert.equal(libFields[0].comb, true);
+    assert.equal(libFields[0].maxLength, 9);
+
+    const pdf = await getDocument({ data: bytes, verbosity: 0 }).promise;
+    const jsFields = await readPdfJsFields(pdf);
+    assert.equal(jsFields.length, 1);
+    assert.equal(jsFields[0].comb, true);
+    applyPdfJsFormValues(pdf, jsFields, { 'applicant.anumber': '123456789' });
+    const saved = await pdf.saveDocument();
+    const again = await getDocument({ data: saved, verbosity: 0 }).promise;
+    const after = await readPdfJsFields(again);
+    assert.equal(after[0].value, '123456789');
   });
 });
 

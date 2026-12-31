@@ -64,6 +64,9 @@ export function Toolbar({ onSign }: { onSign: (k: 'signature' | 'initials') => v
   const fillEnabled = useStore((s) => s.fillEnabled);
   const showFields = useStore((s) => s.showFields);
   const fields = useStore((s) => s.fields);
+  const focusedField = useStore((s) => s.focusedField);
+  const fieldLayout = useStore((s) => s.fieldLayout);
+  const setFieldLayout = useStore((s) => s.setFieldLayout);
   const selectedAnno = useStore((s) => s.selectedAnno);
   const annos = useStore((s) => s.annos);
   const setState = useStore((s) => s.set);
@@ -71,6 +74,8 @@ export function Toolbar({ onSign }: { onSign: (k: 'signature' | 'initials') => v
   const removeAnno = useStore((s) => s.removeAnno);
 
   const sel = annos.find((a) => a.id === selectedAnno) ?? null;
+  const focused = fields.find((f) => f.name === focusedField && f.type === 'text') ?? null;
+  const lay = focused ? fieldLayout[focused.name] ?? {} : {};
 
   const pick = (t: Tool) => {
     setState('tool', t);
@@ -250,6 +255,58 @@ export function Toolbar({ onSign }: { onSign: (k: 'signature' | 'initials') => v
               </button>
             ))}
           </div>
+        </>
+      )}
+
+      {focused && (
+        <>
+          <div className="sep" />
+          <span className="row-sub" style={{ margin: 0 }}>
+            Size
+          </span>
+          <input
+            className="pageinput"
+            type="number"
+            min={5}
+            max={28}
+            value={lay.fontSize ?? focused.fontSize}
+            onChange={(e) =>
+              setFieldLayout(focused.name, { fontSize: Number(e.target.value) || focused.fontSize })
+            }
+          />
+          <span className="row-sub" style={{ margin: 0 }}>
+            Spacing
+          </span>
+          <input
+            type="range"
+            min={-1.5}
+            max={4}
+            step={0.1}
+            value={lay.tracking ?? 0}
+            title="Letter spacing"
+            onChange={(e) => setFieldLayout(focused.name, { tracking: Number(e.target.value) })}
+          />
+          <span className="row-sub" style={{ margin: 0 }}>
+            Nudge
+          </span>
+          <input
+            type="range"
+            min={-8}
+            max={8}
+            step={0.25}
+            value={lay.dx ?? 0}
+            title="Shift text left or right"
+            onChange={(e) => setFieldLayout(focused.name, { dx: Number(e.target.value) })}
+          />
+          <input
+            type="range"
+            min={-6}
+            max={6}
+            step={0.25}
+            value={lay.dy ?? 0}
+            title="Shift text up or down"
+            onChange={(e) => setFieldLayout(focused.name, { dy: Number(e.target.value) })}
+          />
         </>
       )}
 
