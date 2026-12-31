@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
     "assets": "node scripts/copy-pdfjs-assets.mjs",
     "dev": "npm run assets && vite",
@@ -11,6 +14,8 @@
     "app": "bash mac/build.sh",
     "app:debug": "bash mac/build.sh debug",
     "app:install": "bash mac/build.sh && bash mac/install.sh",
+    "install-app": "bash ./install.sh",
+    "uninstall-app": "bash ./uninstall.sh",
     "fixtures": "node scripts/make-fixtures.mjs",
     "test": "node --experimental-strip-types --test scripts/paperlane.test.mjs"
   },
