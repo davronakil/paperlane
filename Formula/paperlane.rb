@@ -9,8 +9,8 @@
 class Paperlane < Formula
   desc "PDF reader, form filler, and signer for macOS"
   homepage "https://github.com/davronakil/paperlane"
-  url "https://github.com/davronakil/paperlane/archive/a5411d391f724702450abb2fb5baba0446ed0064.tar.gz"
-  sha256 "5beb4c1e1204ba5541d190e286c767f2840d0825c808828660a817b9c150bd0c"
+  url "https://github.com/davronakil/paperlane/archive/595618d4a2201641f8d00e3b576415a2b6163e5e.tar.gz"
+  sha256 "cf7d1284501d54f07f6ec36b6710b811b7893b7cf84cc5f85146d4c0039a678f"
   version "1.0"
   license "MIT"
 
