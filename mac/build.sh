@@ -7,6 +7,21 @@ ROOT="$PWD"
 APP="$ROOT/build/Paperlane.app"
 CONFIG="${1:-release}"
 
+if [ "$(uname -s)" != "Darwin" ]; then
+  echo "Paperlane.app can only be built on macOS."
+  exit 1
+fi
+
+for tool in npm swift swiftc iconutil codesign; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "$tool is required to build Paperlane.app."
+    if [ "$tool" != "npm" ]; then
+      echo "Install Apple's command line tools with:  xcode-select --install"
+    fi
+    exit 1
+  fi
+done
+
 echo "==> Building the web app"
 npm run build
 

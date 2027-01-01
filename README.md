@@ -9,58 +9,131 @@ Paperlane is free and MIT licensed. See [LICENSE](LICENSE).
 
 ## Install it on your Mac
 
-Get the files, then run one command. It takes a couple of minutes the first
-time, and you do not need to understand any of it.
+Paperlane needs **macOS 13 (Ventura) or newer**. Every path below builds the
+app on your Mac. There is no ready-made download yet — see
+[why](#why-there-is-no-ready-made-download).
 
-### 1. Get the files
+### Terminal, one command
 
-**Without the Terminal:** click the green **Code** button at the top of
-[this page](https://github.com/davronakil/paperlane) → **Download ZIP**, then
-double-click the downloaded file to unzip it. You will get a folder called
-`paperlane-main`, probably in your Downloads.
+This does not need git. It downloads the source, builds Paperlane, and puts
+it in Applications:
 
-**Or in the Terminal:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/davronakil/paperlane/main/get-paperlane.sh -o /tmp/get-paperlane.sh
+bash /tmp/get-paperlane.sh
+```
+
+Or, if you already use git:
 
 ```bash
 git clone https://github.com/davronakil/paperlane.git
+cd paperlane
+./install.sh
 ```
 
-### 2. Run the installer
+### Finder
 
-Open **Terminal** (press ⌘-Space, type `Terminal`, hit return). Type `cd`
-followed by a space, then **drag the folder onto the Terminal window** — that
-fills in the path for you — and press return:
+Click the green **Code** button at the top of
+[this page](https://github.com/davronakil/paperlane) → **Download ZIP**, then
+double-click the downloaded file to unzip it. Open the `paperlane-main`
+folder and double-click **Install Paperlane.command**.
+
+If macOS says the file is from an unidentified developer, **right-click**
+**Install Paperlane.command** → **Open** → **Open**. That is a one-time
+Gatekeeper prompt for a script you downloaded; it is not asking you to turn
+any security setting off.
+
+From a folder you already have:
 
 ```bash
 cd ~/Downloads/paperlane-main     # or wherever the folder ended up
 ./install.sh
 ```
 
-That's it. Paperlane will open when it finishes, and from then on it lives in
-your Applications folder, shows up in Spotlight, and appears under **Open With**
+Paperlane will open when the build finishes. From then on it lives in
+Applications (`/Applications` if your account can write there, otherwise
+`~/Applications`), shows up in Spotlight, and appears under **Open With**
 for any PDF.
+
+### Homebrew
+
+Homebrew can build Paperlane from source. It cannot install a prebuilt app,
+because this project has no GitHub Release, no tag, and no notarized `.app`.
+
+`brew install paperlane` from Homebrew's default catalog does **not**
+install this app. There is also no `brew install --cask paperlane`.
+
+If you already have [Homebrew](https://brew.sh):
+
+```bash
+brew tap davronakil/paperlane https://github.com/davronakil/paperlane.git
+brew install --HEAD paperlane
+```
+
+`--HEAD` is required: the formula has no stable version to download.
+Homebrew keeps the built app in its own Cellar. To show it in Applications:
+
+```bash
+mkdir -p ~/Applications
+ln -sfn "$(brew --prefix)/opt/paperlane/Paperlane.app" ~/Applications/Paperlane.app
+paperlane
+```
+
+The first Homebrew command has to name the Git URL because this repository
+is not called `homebrew-paperlane`. A later `brew upgrade --fetch-HEAD paperlane`
+rebuilds from current `main`.
 
 ### If it stops and asks for something
 
-The installer checks everything up front and prints the exact command to fix
-whatever is missing. There are only three possibilities:
+The installer checks everything up front. Apple's command line tools are the
+one thing it cannot install silently:
 
-| It says | Run this, then `./install.sh` again |
+| It says | What to do, then install again |
 |---|---|
-| developer tools are not installed | `xcode-select --install` — click Install in the window that appears and wait for it to finish |
+| developer tools are not installed | Click **Install** in the window that appears and wait. If no window appears, run `xcode-select --install` |
 | Xcode's licence has not been accepted | `sudo xcodebuild -license accept` — it will ask for your Mac password |
-| Node.js is not installed | install the **LTS** version from [nodejs.org](https://nodejs.org), or `brew install node` |
+| Node.js could not be downloaded | Check the internet connection, or install the **LTS** version from [nodejs.org](https://nodejs.org) |
 
 The developer tools are a one-time download of about 1.5 GB. The full Xcode
 app, which is many times larger, is **not** needed.
 
+If Node.js is missing, the installer downloads a private copy used only for
+the build. It does not install Node system-wide and does not change other
+apps.
+
 ### Updating later
+
+Run the Terminal one-liner again, or from a folder you already have:
 
 ```bash
 cd ~/Downloads/paperlane-main
 git pull        # or download the ZIP again
 ./install.sh
 ```
+
+If you installed with Homebrew:
+
+```bash
+brew upgrade --fetch-HEAD paperlane
+```
+
+### Uninstall
+
+Double-click **Uninstall Paperlane.command**, or from the source folder:
+
+```bash
+./uninstall.sh
+```
+
+If you installed with Homebrew:
+
+```bash
+rm -f ~/Applications/Paperlane.app
+brew uninstall paperlane
+brew untap davronakil/paperlane
+```
+
+That removes the app. Your PDFs are left alone.
 
 ### Why there is no ready-made download
 
@@ -71,6 +144,10 @@ that stops unidentified apps from running — and that is not advice worth
 giving. Building it yourself takes a couple of minutes and sidesteps the whole
 problem.
 
+That is also why Homebrew cannot offer a normal cask or a bottle, and why
+`brew install paperlane` is not a public install path. A notarized GitHub
+Release would be the missing piece for those.
+
 ## Working on it
 
 The interface also runs as a plain web app, which is a much quicker loop than
@@ -78,10 +155,11 @@ rebuilding the shell:
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # static bundle in dist/
-npm run app      # just the .app, without installing it
-npm run fixtures # regenerate the test PDFs
+npm run dev          # http://localhost:5173
+npm run build        # static bundle in dist/
+npm run app          # just the .app, without installing it
+npm run install-app  # build and copy into Applications
+npm run fixtures     # regenerate the test PDFs
 ```
 
 ## What it does
