@@ -16,7 +16,7 @@ LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchSe
 
 if [ ! -d "$APP_SRC" ] || [ ! -x "$APP_SRC/Contents/MacOS/Paperlane" ]; then
   echo "Paperlane is not installed at $APP_SRC" >&2
-  echo "Reinstall with: brew reinstall --HEAD paperlane" >&2
+  echo "Reinstall with: brew reinstall davronakil/paperlane/paperlane" >&2
   exit 1
 fi
 

@@ -251,13 +251,13 @@ describe('printed squares and comb fields', () => {
 });
 
 describe('Homebrew formula', () => {
-  it('builds from HEAD, fetches npm first, and installs the paperlane launcher', () => {
+  it('builds from a pinned tarball, fetches npm first, and installs the paperlane launcher', () => {
     const formula = fs.readFileSync(new URL('../Formula/paperlane.rb', import.meta.url), 'utf8');
     const launcher = fs.readFileSync(new URL('../mac/paperlane-brew.sh', import.meta.url), 'utf8');
     assert.match(formula, /license "MIT"/);
     assert.match(formula, /url "https:\/\/github.com\/davronakil\/paperlane\/archive\/[0-9a-f]{40}\.tar\.gz"/);
     assert.match(formula, /sha256 "[0-9a-f]{64}"/);
-    assert.match(formula, /head "https:\/\/github.com\/davronakil\/paperlane\.git"/);
+    assert.doesNotMatch(formula, /^\s*head /m);
     assert.match(formula, /def fetch/);
     assert.match(formula, /npm", "ci"/);
     assert.match(formula, /mac\/paperlane-brew\.sh/);
@@ -265,6 +265,7 @@ describe('Homebrew formula', () => {
     assert.match(launcher, /--install/);
     assert.match(launcher, /--uninstall/);
     assert.match(launcher, /@PAPERLANE_APP@/);
+    assert.doesNotMatch(launcher, /--HEAD/);
     assert.doesNotMatch(formula, /def post_install/);
   });
 });

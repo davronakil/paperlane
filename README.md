@@ -73,9 +73,8 @@ paperlane
 
 The fully qualified name is what lets Homebrew load this third-party
 formula. The first command has to name the Git URL because this repository
-is not called `homebrew-paperlane`. Do not pass `--HEAD`: that asks
-Homebrew for a development build, and this formula's stable download is
-the pinned source tarball.
+is not called `homebrew-paperlane`. This formula downloads a pinned source
+tarball, so the install command does not take `--HEAD`.
 
 `paperlane` links the built app into Applications (`/Applications` if your
 account can write there, otherwise `~/Applications`), registers it with
