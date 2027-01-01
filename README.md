@@ -319,6 +319,6 @@ real AcroForm, a page of prose for text markup and search, and a page with
 ## License
 
 Paperlane is free and MIT licensed. The full terms are in [LICENSE](LICENSE).
-Copyright © 2026 PixelKraft LLC.
+Copyright © 2027 PixelKraft LLC.
 
 PixelKraft LLC is based in Dallas, Texas. Website: [https://pixelkraft.net](https://pixelkraft.net/). Contact: [https://pixelkraft.net/contact](https://pixelkraft.net/contact) or [support@pixelkraft.net](mailto:support@pixelkraft.net).
