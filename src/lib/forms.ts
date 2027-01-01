@@ -52,6 +52,7 @@ export function readFormFields(doc: PDFDocument): FormField[] {
     let value = '';
     let multiline = false;
     let maxLength: number | undefined;
+    let comb = false;
 
     try {
       if (field instanceof PDFTextField) {
@@ -59,6 +60,11 @@ export function readFormFields(doc: PDFDocument): FormField[] {
         value = field.getText() ?? '';
         multiline = field.isMultiline();
         maxLength = field.getMaxLength() ?? undefined;
+        try {
+          comb = field.isCombed();
+        } catch {
+          comb = false;
+        }
       } else if (field instanceof PDFCheckBox) {
         type = 'checkbox';
         value = field.isChecked() ? 'on' : '';
@@ -153,6 +159,7 @@ export function readFormFields(doc: PDFDocument): FormField[] {
         maxLength,
         fontSize,
         widgetIndex: wi,
+        comb,
       });
     });
   }

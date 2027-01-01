@@ -10,9 +10,12 @@ import {
 export function Welcome({
   onOpen,
   onSample,
+  onChoose,
 }: {
   onOpen: (f: File) => void;
   onSample: () => void;
+  /** Native shell: use the real Open panel so the file can be reopened later. */
+  onChoose?: () => void;
 }) {
   const [over, setOver] = useState(false);
 
@@ -35,6 +38,11 @@ export function Welcome({
             setOver(false);
             const f = e.dataTransfer.files?.[0];
             if (f) onOpen(f);
+          }}
+          onClick={(e) => {
+            if (!onChoose) return;
+            e.preventDefault();
+            onChoose();
           }}
         >
           <input

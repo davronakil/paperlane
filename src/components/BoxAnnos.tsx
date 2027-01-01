@@ -152,7 +152,12 @@ export function BoxAnnos({
               style={{ ...css, cursor: interactive ? 'move' : 'default' }}
               onPointerDown={(e) => startDrag(e, a, 'move')}
             >
-              <img src={a.src} alt={a.label ?? 'stamp'} draggable={false} />
+              <img
+                src={a.src}
+                alt={a.label ?? 'stamp'}
+                draggable={false}
+                style={{ background: 'transparent' }}
+              />
               {selected === a.id && interactive && handles(a)}
             </div>
           );

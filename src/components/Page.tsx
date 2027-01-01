@@ -15,8 +15,14 @@ import { BoxAnnos } from './BoxAnnos';
 import { FormLayer } from './FormLayer';
 import { TextEditLayer } from './TextEditLayer';
 import { uid } from '../lib/util';
+import { textBoxesFromPdfItems, type TextBox } from '../lib/labels';
+import {
+  boxesNotCoveredByFields,
+  findPrintedSquares,
+  type PrintedBox,
+} from '../lib/printedBoxes';
 
-const DRAW_TOOLS = new Set(['ink', 'eraser', 'text', 'note', 'rect', 'ellipse', 'line', 'arrow']);
+const DRAW_TOOLS = new Set(['ink', 'eraser', 'text', 'note', 'rect', 'ellipse', 'line', 'arrow', 'check']);
 const MARKUP_TOOLS = new Set(['highlight', 'underline', 'strike']);
 
 export interface PageHandle {
@@ -58,8 +64,11 @@ export function Page({
   const [near, setNear] = useState(false);
   const [draft, setDraft] = useState<Anno | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [texts, setTexts] = useState<TextBox[]>([]);
+  const [printed, setPrinted] = useState<PrintedBox[]>([]);
 
   const tool = useStore((s) => s.tool);
+  const checkMark = useStore((s) => s.checkMark);
   const zoom = useStore((s) => s.zoom);
   const fitMode = useStore((s) => s.fitMode);
   const color = useStore((s) => s.inkColor);
@@ -155,12 +164,22 @@ export function Page({
     const task = page.render({
       canvasContext: ctx as any,
       viewport: geom.vp,
-      // draw form widgets ourselves; keep static annotations from the file
-      annotationMode: pdfjsLib.AnnotationMode.ENABLE,
+      // HTML overlays draw the widgets; keep static annotations from the file
+      annotationMode: pdfjsLib.AnnotationMode.ENABLE_FORMS,
     });
-    task.promise.catch(() => {});
+    task.promise
+      .then(() => {
+        if (!canvasRef.current || !geom) return;
+        try {
+          const squares = findPrintedSquares(canvasRef.current, geom);
+          setPrinted(boxesNotCoveredByFields(squares, pageFields));
+        } catch {
+          setPrinted([]);
+        }
+      })
+      .catch(() => {});
     return () => task.cancel();
-  }, [page, geom, near]);
+  }, [page, geom, near, pageFields]);
 
   // A rendered page holds a full-resolution bitmap — roughly 19 MB at fit-width
   // on a Retina display. Keeping every page that has ever scrolled past would
@@ -183,6 +202,18 @@ export function Page({
       /* a render was still settling — it will be cleaned up next time */
     }
   }, [near, page]);
+
+  // ---- caption text, used so a click on a checkbox label toggles it -----
+  useEffect(() => {
+    if (!page) return;
+    let cancelled = false;
+    page.getTextContent().then((tc) => {
+      if (!cancelled) setTexts(textBoxesFromPdfItems(tc.items as unknown[]));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [page]);
 
   // ---- text layer -------------------------------------------------------
   useEffect(() => {
@@ -267,6 +298,8 @@ export function Page({
         hit = px > a.x && px < a.x + a.w && py > a.y && py < a.y + a.h;
       } else if (a.kind === 'note') {
         hit = px > a.x && px < a.x + 22 && py > a.y && py < a.y + 22;
+      } else if (a.kind === 'check') {
+        hit = px > a.x && px < a.x + a.w && py > a.y && py < a.y + a.h;
       }
       if (hit) {
         removeAnno(a.id);
@@ -346,6 +379,22 @@ export function Page({
       addAnno(a);
       setEditing(a.id);
       setState('tool', 'select');
+      return;
+    }
+
+    if (tool === 'check') {
+      const size = 16;
+      addAnno({
+        id: uid(),
+        page: idx,
+        kind: 'check',
+        createdAt: Date.now(),
+        x: px - size / 2,
+        y: py - size / 2,
+        w: size,
+        h: size,
+        mark: checkMark,
+      });
       return;
     }
 
@@ -539,8 +588,17 @@ export function Page({
                 transform: pdfSpaceTransform(geom),
               }}
             >
-              {pageFields.length > 0 && (
-                <FormLayer fields={pageFields} geom={geom} />
+              {(pageFields.length > 0 ||
+                printed.length > 0 ||
+                pageAnnos.some((a) => a.kind === 'check')) && (
+                <FormLayer
+                  fields={pageFields}
+                  geom={geom}
+                  texts={texts}
+                  printed={printed}
+                  page={idx}
+                  labelClicks={tool === 'select' && !pendingStamp}
+                />
               )}
               <TextEditLayer
                 page={idx}

@@ -7,7 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
                          WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
 
     private var window: NSWindow!
-    private var webView: WKWebView!
+    private var webView: PaperlaneWebView!
     private var server: StaticServer!
     /// Files handed to us by Finder before the web app was ready to take them.
     private var queuedOpens: [URL] = []
@@ -89,11 +89,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         config.userContentController.add(self, name: "paperlane")
         config.defaultWebpagePreferences.allowsContentJavaScript = true
 
-        webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 860),
-                            configuration: config)
+        webView = PaperlaneWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 860),
+                                   configuration: config)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsMagnification = false
+        webView.onOpenPDFs = { [weak self] urls in
+            guard let url = urls.first else { return }
+            self?.deliver(url, purpose: "open")
+        }
         #if DEBUG
         if #available(macOS 13.3, *) {
             webView.isInspectable = ProcessInfo.processInfo.environment["PAPERLANE_INSPECT"] != nil
@@ -188,7 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             lastOpenedURL = url
             documentURL = url
             window.representedURL = url
-            NSDocumentController.shared.noteNewRecentDocumentURL(url)
+            RecentDocuments.note(url)
         }
         let js = "window.__paperlane.openFile(\(jsString(url.lastPathComponent)), "
             + "\(jsString(data.base64EncodedString())), \(jsString(purpose)))"
@@ -232,7 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             guard let self, response == .OK, let url = panel.url else { return }
             do {
                 try data.write(to: url, options: .atomic)
-                NSDocumentController.shared.noteNewRecentDocumentURL(url)
+                RecentDocuments.note(url)
                 self.run("window.__paperlane.saved(\(self.jsString(url.path)))")
             } catch {
                 self.presentInfo("Could not save: \(error.localizedDescription)")
@@ -596,7 +600,7 @@ final class RecentMenuDelegate: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let recents = NSDocumentController.shared.recentDocumentURLs
+        let recents = RecentDocuments.urls()
         if recents.isEmpty {
             let empty = NSMenuItem(title: "No Recent Documents", action: nil, keyEquivalent: "")
             empty.isEnabled = false
@@ -624,6 +628,6 @@ final class RecentMenuDelegate: NSObject, NSMenuDelegate {
     }
 
     @objc private func clear(_ sender: NSMenuItem) {
-        NSDocumentController.shared.clearRecentDocuments(nil)
+        RecentDocuments.clear()
     }
 }
