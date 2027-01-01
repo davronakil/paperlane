@@ -104,10 +104,12 @@ export function applyPdfJsFormValues(
     const val = values[f.name] ?? '';
     try {
       if (f.type === 'checkbox') {
-        storage.setValue(f.widgetId, { value: val ? f.exportValue || 'Yes' : 'Off' });
+        // pdf.js stores checkbox state as a boolean. The string "Off" is
+        // truthy there and checks every box on save.
+        storage.setValue(f.widgetId, { value: !!val });
       } else if (f.type === 'radio') {
         const on = !!val && val === (f.exportValue || val);
-        storage.setValue(f.widgetId, { value: on ? f.exportValue || val : 'Off' });
+        storage.setValue(f.widgetId, { value: on });
       } else if (f.type === 'text' || f.type === 'dropdown' || f.type === 'optionlist') {
         storage.setValue(f.widgetId, { value: val });
       }

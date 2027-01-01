@@ -231,6 +231,23 @@ describe('printed squares and comb fields', () => {
     const after = await readPdfJsFields(again);
     assert.equal(after[0].value, '123456789');
   });
+
+  it('saves one pdf.js checkbox without checking the others', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 200]);
+    const form = doc.getForm();
+    form.createCheckBox('choice.a').addToPage(page, { x: 40, y: 120, width: 14, height: 14 });
+    form.createCheckBox('choice.b').addToPage(page, { x: 40, y: 90, width: 14, height: 14 });
+    const bytes = await doc.save();
+    const pdf = await getDocument({ data: bytes, verbosity: 0 }).promise;
+    const fields = await readPdfJsFields(pdf);
+    applyPdfJsFormValues(pdf, fields, { 'choice.a': 'on', 'choice.b': '' });
+    const saved = await pdf.saveDocument();
+    const again = await getDocument({ data: saved, verbosity: 0 }).promise;
+    const after = await readPdfJsFields(again);
+    assert.equal(after.find((f) => f.name === 'choice.a')?.value, 'on');
+    assert.equal(after.find((f) => f.name === 'choice.b')?.value, '');
+  });
 });
 
 describe('PNG alpha embedding', () => {
