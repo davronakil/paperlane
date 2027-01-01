@@ -192,7 +192,8 @@ it cannot be selected, searched or recovered afterwards.
 **Mark up** — highlight, underline and strike through real text (driven by the
 text layer, so the boxes follow the glyphs), freehand pen, sticky notes, text
 boxes with font/size/alignment, rectangles, ellipses, lines and arrows, plus an
-eraser. Everything is undoable and listed in the annotations sidebar.
+eraser. Everything is undoable and listed in the annotations sidebar. Select a
+mark and use `⌘C` / `⌘V` to duplicate it, then drag the copy where it belongs.
 
 **Edit pages** — rotate, delete, restore and drag to reorder in the thumbnail
 sidebar; insert another PDF; extract a page range to a new file.
@@ -256,8 +257,15 @@ debug builds — use `npm run app:debug` when you need them.
 | `⌘O` `⌘S` `⇧⌘S` | open · save a copy · save flattened |
 | `⌘P` `⌘F` `⌃⌘S` | print · find · toggle sidebar |
 | `⌘Z` / `⇧⌘Z` | undo / redo |
+| `⌘C` `⌘V` `⌘X` | copy · paste · cut the selected annotation |
 | `⌫` | delete the selected annotation |
 | `Esc` | back to the select tool |
+
+With the Select tool, click a check mark, X, signature, text box, shape,
+highlight or other mark you placed, then `⌘C` and `⌘V` to duplicate it. The
+copy lands slightly offset, or on the page you are viewing, and can be dragged
+onto another page of the same file. `⌘C` and `⌘V` still copy and paste text
+while you are typing in a form field or text box.
 
 ## How it fits together
 

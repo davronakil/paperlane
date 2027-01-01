@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Anno, ImageAnno, NoteAnno, TextAnno } from '../lib/types';
 import { boxCss, screenDeltaToPdf, type Geom } from '../lib/geom';
+import { startAnnoMove } from '../lib/annoDrag';
 import { useStore } from '../state/store';
 import { IcNote, IcTrash, IcX } from './Icons';
 
@@ -24,6 +25,7 @@ function fontStyle(key: string) {
 interface Props {
   annos: Anno[];
   geom: Geom;
+  pageNum: number;
   selected: string | null;
   editing: string | null;
   interactive: boolean;
@@ -34,6 +36,7 @@ interface Props {
 export function BoxAnnos({
   annos,
   geom,
+  pageNum,
   selected,
   editing,
   interactive,
@@ -47,7 +50,7 @@ export function BoxAnnos({
   const startDrag = (
     e: React.PointerEvent,
     a: Anno,
-    mode: 'move' | 'nw' | 'ne' | 'sw' | 'se',
+    mode: 'nw' | 'ne' | 'sw' | 'se',
   ) => {
     if (!interactive) return;
     e.stopPropagation();
@@ -72,10 +75,6 @@ export function BoxAnnos({
       if (!moved) {
         moved = true;
         commit();
-      }
-      if (mode === 'move') {
-        updateAnno(a.id, { x: start.x + dx, y: start.y + dy } as any, false);
-        return;
       }
       let { x, y, w, h } = start;
       if (mode === 'se') {
@@ -127,7 +126,7 @@ export function BoxAnnos({
               style={{ ...css, cursor: interactive ? 'move' : 'default' }}
               onPointerDown={(e) => {
                 if (isEditing) return;
-                startDrag(e, a, 'move');
+                startAnnoMove(e, a, pageNum);
               }}
               onDoubleClick={() => interactive && onEdit(a.id)}
             >
@@ -150,7 +149,7 @@ export function BoxAnnos({
               key={a.id}
               className={`box-anno${selected === a.id ? ' selected' : ''}`}
               style={{ ...css, cursor: interactive ? 'move' : 'default' }}
-              onPointerDown={(e) => startDrag(e, a, 'move')}
+              onPointerDown={(e) => startAnnoMove(e, a, pageNum)}
             >
               <img
                 src={a.src}
@@ -179,7 +178,7 @@ export function BoxAnnos({
                   cursor: interactive ? 'move' : 'default',
                 }}
                 title={a.text}
-                onPointerDown={(e) => startDrag(e, a, 'move')}
+                onPointerDown={(e) => startAnnoMove(e, a, pageNum)}
                 onClick={(e) => {
                   e.stopPropagation();
                   onEdit(open ? null : a.id);

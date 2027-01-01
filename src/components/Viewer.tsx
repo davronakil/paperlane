@@ -4,6 +4,7 @@ import { Page, MARKUP_TOOLS, type PageHandle } from './Page';
 import { toPdf } from '../lib/geom';
 import type { Anno, MarkupAnno } from '../lib/types';
 import { uid } from '../lib/util';
+import { registerPageHandle } from '../lib/pageRegistry';
 
 export function Viewer() {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -24,6 +25,7 @@ export function Viewer() {
   const register = useCallback((n: number, h: PageHandle | null) => {
     if (h) handles.current.set(n, h);
     else handles.current.delete(n);
+    registerPageHandle(n, h);
   }, []);
 
   // IntersectionObserver callbacks can land in the middle of a concurrent

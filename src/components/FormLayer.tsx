@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
-import type { FieldLayout, FormField } from '../lib/types';
+import type { CheckAnno, FieldLayout, FormField } from '../lib/types';
 import { boxCss, type Geom } from '../lib/geom';
+import { startAnnoMove } from '../lib/annoDrag';
 import { labelHitsFor, type TextBox } from '../lib/labels';
 import type { PrintedBox } from '../lib/printedBoxes';
 import { useStore } from '../state/store';
@@ -44,6 +45,7 @@ function FormLayerBase({
   const addAnno = useStore((s) => s.addAnno);
   const removeAnno = useStore((s) => s.removeAnno);
   const annos = useStore((s) => s.annos);
+  const selectedAnno = useStore((s) => s.selectedAnno);
   const labels = useMemo(() => labelHitsFor(fields, texts), [fields, texts]);
   const printedLabels = useMemo(() => {
     const fake: FormField[] = printed.map((b, i) => ({
@@ -345,13 +347,16 @@ function FormLayerBase({
           return (
             <div
               key={a.id}
-              className="printed-box on placed-mark"
+              className={`printed-box on placed-mark${selectedAnno === a.id ? ' selected' : ''}`}
               style={{
                 ...css,
                 fontSize: Math.max(12, css.height * 0.95),
                 pointerEvents: labelClicks ? 'auto' : 'none',
               }}
-              onClick={() => labelClicks && useStore.getState().set('selectedAnno', a.id)}
+              onPointerDown={(e) => {
+                if (!labelClicks) return;
+                startAnnoMove(e, a as CheckAnno, page + 1);
+              }}
             >
               {a.mark === 'cross' ? '×' : '✓'}
             </div>

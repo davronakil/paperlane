@@ -19,6 +19,13 @@ import {
   findPrintedSquaresFromImage,
 } from '../src/lib/printedBoxes.ts';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import {
+  PASTE_NUDGE,
+  annoBounds,
+  clampAnnoToPage,
+  duplicateAnno,
+  translateAnno,
+} from '../src/lib/clipboard.ts';
 
 function rgba(w, h, fill) {
   const data = new Uint8ClampedArray(w * h * 4);
@@ -267,6 +274,92 @@ describe('Homebrew formula', () => {
     assert.match(launcher, /@PAPERLANE_APP@/);
     assert.doesNotMatch(launcher, /--HEAD/);
     assert.doesNotMatch(formula, /def post_install/);
+  });
+});
+
+describe('annotation copy and paste', () => {
+  const check = {
+    id: 'chk1',
+    page: 0,
+    kind: 'check',
+    createdAt: 1,
+    x: 40,
+    y: 80,
+    w: 16,
+    h: 16,
+    mark: 'cross',
+  };
+
+  it('duplicates a mark with a new id, a nudge, and the same appearance', () => {
+    const copy = duplicateAnno(check, { page: 0, nudge: 1, pageW: 300, pageH: 200 });
+    assert.notEqual(copy.id, check.id);
+    assert.equal(copy.kind, 'check');
+    assert.equal(copy.mark, 'cross');
+    assert.equal(copy.page, 0);
+    assert.equal(copy.x, check.x + PASTE_NUDGE);
+    assert.equal(copy.y, check.y - PASTE_NUDGE);
+    assert.equal(check.x, 40);
+  });
+
+  it('pastes onto the page the user is viewing', () => {
+    const copy = duplicateAnno(check, { page: 2, nudge: 1, pageW: 300, pageH: 200 });
+    assert.equal(copy.page, 2);
+    assert.equal(copy.w, 16);
+  });
+
+  it('moves every annotation kind, including highlights and signatures', () => {
+    const highlight = {
+      id: 'h1',
+      page: 0,
+      kind: 'highlight',
+      createdAt: 1,
+      rects: [{ x: 10, y: 20, w: 40, h: 8 }],
+      color: '#ffd400',
+      opacity: 0.4,
+    };
+    const moved = translateAnno(highlight, 5, -3);
+    assert.equal(moved.rects[0].x, 15);
+    assert.equal(moved.rects[0].y, 17);
+
+    const image = {
+      id: 'sig',
+      page: 0,
+      kind: 'image',
+      createdAt: 1,
+      x: 12,
+      y: 18,
+      w: 80,
+      h: 30,
+      src: 'data:image/png;base64,aaa',
+      label: 'Signature',
+    };
+    const pasted = duplicateAnno(image, { page: 1, nudge: 2 });
+    assert.equal(pasted.page, 1);
+    assert.equal(pasted.src, image.src);
+    assert.equal(pasted.x, image.x + PASTE_NUDGE * 2);
+    assert.equal(pasted.label, 'Signature');
+  });
+
+  it('keeps a pasted mark on the page when the nudge would push it off', () => {
+    const edge = { ...check, x: 290, y: 4 };
+    const clamped = clampAnnoToPage(
+      translateAnno(edge, PASTE_NUDGE, -PASTE_NUDGE),
+      300,
+      200,
+    );
+    const box = annoBounds(clamped);
+    assert.ok(box.x >= 0);
+    assert.ok(box.y >= 0);
+    assert.ok(box.x + box.w <= 300);
+    assert.ok(box.y + box.h <= 200);
+  });
+
+  it('keeps a pasted copy independent of the original mark', () => {
+    const copy = duplicateAnno(check, { page: 1, nudge: 1 });
+    copy.x = 99;
+    assert.equal(check.x, 40);
+    assert.equal(copy.page, 1);
+    assert.notEqual(copy.id, check.id);
   });
 });
 
