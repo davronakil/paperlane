@@ -11,6 +11,7 @@ import { fontSizeMap } from './lib/forms';
 import { applyPdfJsFormValues } from './lib/pdfFields';
 import { downloadBlob, formatBytes } from './lib/util';
 import { base64ToBytes, isNative, native, registerNativeHost } from './lib/native';
+import { hasDomTextSelection, isTypingNow, isTypingTarget } from './lib/clipboard';
 import {
   IcChevD,
   IcChevL,
@@ -305,6 +306,15 @@ export default function App() {
           case 'redo':
             st.redo();
             break;
+          case 'copy':
+            handleEditCommand('copy');
+            break;
+          case 'cut':
+            handleEditCommand('cut');
+            break;
+          case 'paste':
+            handleEditCommand('paste');
+            break;
           case 'zoomIn':
             hostRef.current.zoomBy(1.15);
             break;
@@ -342,12 +352,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      const typing =
-        t &&
-        (t.tagName === 'INPUT' ||
-          t.tagName === 'TEXTAREA' ||
-          t.tagName === 'SELECT' ||
-          t.isContentEditable);
+      const typing = isTypingTarget(t) || isTypingNow(t);
       const mod = e.metaKey || e.ctrlKey;
 
       if (mod && e.key.toLowerCase() === 's') {
@@ -393,6 +398,19 @@ export default function App() {
       }
       if (typing) return;
 
+      if (mod && e.key.toLowerCase() === 'c') {
+        if (handleEditCommand('copy')) e.preventDefault();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'x') {
+        if (handleEditCommand('cut')) e.preventDefault();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'v') {
+        if (handleEditCommand('paste')) e.preventDefault();
+        return;
+      }
+
       if (e.key === 'Backspace' || e.key === 'Delete') {
         if (s.selectedAnno) {
           e.preventDefault();
@@ -425,8 +443,33 @@ export default function App() {
         useStore.setState({ tool: tool as any, pendingStamp: null });
       }
     };
+    const onCopy = (e: ClipboardEvent) => {
+      if (isTypingNow(e.target)) return;
+      if (handleEditCommand('copy')) e.preventDefault();
+    };
+    const onCut = (e: ClipboardEvent) => {
+      if (isTypingNow(e.target)) return;
+      if (handleEditCommand('cut')) e.preventDefault();
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      if (isTypingNow(e.target)) return;
+      if (handleEditCommand('paste')) e.preventDefault();
+    };
+
+    (window as any).__paperlaneEdit = handleEditCommand;
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('copy', onCopy);
+    window.addEventListener('cut', onCut);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('copy', onCopy);
+      window.removeEventListener('cut', onCut);
+      window.removeEventListener('paste', onPaste);
+      if ((window as any).__paperlaneEdit === handleEditCommand) {
+        delete (window as any).__paperlaneEdit;
+      }
+    };
   }, [s]);
 
   const goPage = (n: number) => {
@@ -745,6 +788,28 @@ export default function App() {
       {s.toast && <div className="toast">{s.toast}</div>}
     </div>
   );
+}
+
+let lastEdit: { action: string; at: number } = { action: '', at: 0 };
+
+/** Copy, cut or paste the selected annotation. Returns true when handled. */
+function handleEditCommand(action: string): boolean {
+  const now = Date.now();
+  if (lastEdit.action === action && now - lastEdit.at < 80) return true;
+  if (isTypingNow()) return false;
+  const st = useStore.getState();
+  let handled = false;
+  if (action === 'copy') {
+    if (hasDomTextSelection()) return false;
+    handled = st.copySelected();
+  } else if (action === 'cut') {
+    if (hasDomTextSelection()) return false;
+    handled = st.cutSelected();
+  } else if (action === 'paste') {
+    handled = st.pasteClipboard();
+  }
+  if (handled) lastEdit = { action, at: now };
+  return handled;
 }
 
 function parseRanges(spec: string, max: number): number[] {

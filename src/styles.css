@@ -327,8 +327,8 @@ button { font: inherit; color: inherit; }
   pointer-events: none;
   overflow: visible;
 }
-.anno-svg .hit { pointer-events: stroke; cursor: pointer; }
-.anno-svg .hit-fill { pointer-events: all; cursor: pointer; }
+.anno-svg .hit { pointer-events: stroke; cursor: move; }
+.anno-svg .hit-fill { pointer-events: all; cursor: move; }
 
 /* Overlays sit on white paper, so keep native controls light even in dark mode. */
 .pdf-space {
@@ -501,7 +501,8 @@ select.field { padding: 0; }
   cursor: pointer;
 }
 .printed-box.on { color: #111; }
-.placed-mark { cursor: pointer; font-size: 14px; }
+.placed-mark { cursor: move; font-size: 14px; }
+.placed-mark.selected { outline: 1.5px solid var(--accent); outline-offset: 1px; }
 .fields-hidden .printed-box { border-color: transparent; }
 
 /* ---------- misc chrome ---------- */

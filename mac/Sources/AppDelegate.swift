@@ -4,7 +4,8 @@ import UniformTypeIdentifiers
 import WebKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler,
-                         WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
+                         WKNavigationDelegate, WKUIDelegate, NSWindowDelegate,
+                         NSMenuItemValidation {
 
     private var window: NSWindow!
     private var webView: PaperlaneWebView!
@@ -177,6 +178,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     private func send(command: String) {
         run("window.__paperlane && window.__paperlane.command(\(jsString(command)))")
+    }
+
+    /// Ask the page to copy, cut or paste a selected annotation. If it declines
+    /// — because the user is typing in a field — fall back to the web view's
+    /// own text editing so native copy and paste keep working.
+    private func editCommand(_ name: String, fallback: Selector) {
+        let js = "window.__paperlaneEdit ? window.__paperlaneEdit(\(jsString(name))) : false"
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.webView.evaluateJavaScript(js) { result, _ in
+                let handled = (result as? Bool) == true || (result as? NSNumber)?.boolValue == true
+                if !handled {
+                    NSApp.sendAction(fallback, to: self.webView, from: nil)
+                }
+            }
+        }
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(menuCopy)
+            || menuItem.action == #selector(menuPaste)
+            || menuItem.action == #selector(menuCut) {
+            return true
+        }
+        return true
     }
 
     private func deliver(_ url: URL, purpose: String) {
@@ -446,6 +472,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     @objc private func menuClose() { send(command: "close") }
     @objc private func menuUndo() { send(command: "undo") }
     @objc private func menuRedo() { send(command: "redo") }
+    @objc private func menuCopy() { editCommand("copy", fallback: #selector(NSText.copy(_:))) }
+    @objc private func menuPaste() { editCommand("paste", fallback: #selector(NSText.paste(_:))) }
+    @objc private func menuCut() { editCommand("cut", fallback: #selector(NSText.cut(_:))) }
     @objc private func menuFind() { send(command: "find") }
     @objc private func menuSign() { send(command: "sign") }
     @objc private func menuZoomIn() { send(command: "zoomIn") }
@@ -520,9 +549,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         redo.keyEquivalentModifierMask = [.command, .shift]
         editMenu.addItem(redo)
         editMenu.addItem(.separator())
-        editMenu.addItem(withTitle: "Cut", action: NSSelectorFromString("cut:"), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "Copy", action: NSSelectorFromString("copy:"), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "Paste", action: NSSelectorFromString("paste:"), keyEquivalent: "v")
+        editMenu.addItem(item("Cut", #selector(menuCut), "x"))
+        editMenu.addItem(item("Copy", #selector(menuCopy), "c"))
+        editMenu.addItem(item("Paste", #selector(menuPaste), "v"))
         editMenu.addItem(withTitle: "Select All", action: NSSelectorFromString("selectAll:"),
                          keyEquivalent: "a")
         editMenu.addItem(.separator())

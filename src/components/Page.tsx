@@ -15,6 +15,7 @@ import { BoxAnnos } from './BoxAnnos';
 import { FormLayer } from './FormLayer';
 import { TextEditLayer } from './TextEditLayer';
 import { uid } from '../lib/util';
+import { startAnnoMove } from '../lib/annoDrag';
 import { textBoxesFromPdfItems, type TextBox } from '../lib/labels';
 import {
   boxesNotCoveredByFields,
@@ -574,9 +575,11 @@ export function Page({
               selected={selectedAnno}
               interactive={interactive}
               draft={draft}
-              onPick={(id) => {
-                setState('selectedAnno', id);
+              onPick={(id, e) => {
+                const anno = pageAnnos.find((a) => a.id === id);
                 setEditing(null);
+                if (anno) startAnnoMove(e, anno, pageNum);
+                else setState('selectedAnno', id);
               }}
             />
 
@@ -609,6 +612,7 @@ export function Page({
               <BoxAnnos
                 annos={pageAnnos}
                 geom={geom}
+                pageNum={pageNum}
                 selected={selectedAnno}
                 editing={editing}
                 interactive={interactive}

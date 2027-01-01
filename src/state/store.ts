@@ -14,6 +14,8 @@ import { readFormFields } from '../lib/forms';
 import { readPdfJsFields } from '../lib/pdfFields';
 import { uid } from '../lib/util';
 import { forgetScans, type TextEdit } from '../lib/textedit';
+import { cloneAnno, duplicateAnno } from '../lib/clipboard';
+import { getPageHandle } from '../lib/pageRegistry';
 
 export interface StampAsset {
   id: string;
@@ -82,6 +84,9 @@ interface State {
   currentPage: number;
   sidebar: 'thumbs' | 'outline' | 'annos' | 'search' | null;
   selectedAnno: string | null;
+  /** last annotation copied with ⌘C, kept in memory for ⌘V */
+  clipboardAnno: Anno | null;
+  pasteSerial: number;
   pendingStamp: StampAsset | null;
   stamps: StampAsset[];
   showFields: boolean;
@@ -100,6 +105,9 @@ interface State {
   addAnno: (a: Anno) => void;
   updateAnno: (id: string, patch: Partial<Anno>, record?: boolean) => void;
   removeAnno: (id: string) => void;
+  copySelected: () => boolean;
+  cutSelected: () => boolean;
+  pasteClipboard: () => boolean;
   setFieldValue: (name: string, value: string) => void;
   setFieldLayout: (name: string, patch: FieldLayout) => void;
   setFocusedField: (name: string | null) => void;
@@ -178,6 +186,8 @@ export const useStore = create<State>((set, get) => ({
   currentPage: 1,
   sidebar: 'thumbs',
   selectedAnno: null,
+  clipboardAnno: null,
+  pasteSerial: 0,
   pendingStamp: null,
   stamps: loadStamps(),
   showFields: true,
@@ -323,6 +333,38 @@ export const useStore = create<State>((set, get) => ({
       annos: s.annos.filter((a) => a.id !== id),
       selectedAnno: s.selectedAnno === id ? null : s.selectedAnno,
     }));
+  },
+
+  copySelected: () => {
+    const s = get();
+    const a = s.annos.find((x) => x.id === s.selectedAnno);
+    if (!a) return false;
+    set({ clipboardAnno: cloneAnno(a), pasteSerial: 0 });
+    return true;
+  },
+
+  cutSelected: () => {
+    const id = get().selectedAnno;
+    if (!id || !get().copySelected()) return false;
+    get().removeAnno(id);
+    return true;
+  },
+
+  pasteClipboard: () => {
+    const s = get();
+    if (!s.clipboardAnno || !s.pdf) return false;
+    const pageNum = Math.min(s.numPages, Math.max(1, s.currentPage));
+    const handle = getPageHandle(pageNum);
+    const serial = s.pasteSerial + 1;
+    const placed = duplicateAnno(s.clipboardAnno, {
+      page: pageNum - 1,
+      nudge: serial,
+      pageW: handle?.geom.pdfW,
+      pageH: handle?.geom.pdfH,
+    });
+    s.addAnno(placed);
+    set({ pasteSerial: serial, tool: 'select' });
+    return true;
   },
 
   setFieldValue: (name, value) => {
