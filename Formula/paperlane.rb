@@ -1,16 +1,24 @@
 # typed: false
 # frozen_string_literal: true
 
-# Head-only source formula. There is no GitHub Release, tag, or notarized
-# .app, so this cannot be a Homebrew cask and cannot ship a stable bottle.
+# Source formula. There is no notarized .app, so this cannot be a Homebrew
+# cask. The download is a pinned source tarball. A `head` spec is omitted on
+# purpose: `--HEAD` is a Homebrew Tier 3 configuration, and after `mac/build.sh`
+# Homebrew re-reads the git commit to name the keg. If that commit is missing
+# or changed, the keg looks empty even though the app was built.
 class Paperlane < Formula
   desc "PDF reader, form filler, and signer for macOS"
   homepage "https://github.com/davronakil/paperlane"
-  head "https://github.com/davronakil/paperlane.git", branch: "main"
+  url "https://github.com/davronakil/paperlane/archive/595618d4a2201641f8d00e3b576415a2b6163e5e.tar.gz"
+  sha256 "cf7d1284501d54f07f6ec36b6710b811b7893b7cf84cc5f85146d4c0039a678f"
+  version "1.0"
+  license "MIT"
 
   depends_on "node" => :build
   depends_on macos: :ventura
 
+  # npm downloads belong here: Homebrew runs fetch with network access, then
+  # runs install offline.
   def fetch
     system "npm", "ci"
   end
@@ -20,6 +28,8 @@ class Paperlane < Formula
       odie "Paperlane needs Apple's command line tools. Run: xcode-select --install"
     end
 
+    # Older Homebrew may skip fetch. Newer Homebrew populates node_modules
+    # during fetch and then forbids network access here.
     system "npm", "ci" unless (buildpath/"node_modules").exist?
     system "bash", "mac/build.sh"
 
@@ -27,10 +37,11 @@ class Paperlane < Formula
     odie "The Paperlane.app build did not produce an executable" unless (app/"Contents/MacOS/Paperlane").exist?
 
     prefix.install app
-    (bin/"paperlane").write <<~SH
-      #!/bin/bash
-      exec open "#{opt_prefix}/Paperlane.app" "$@"
-    SH
+
+    launcher = (buildpath/"mac/paperlane-brew.sh").read
+    launcher.gsub!("@PAPERLANE_APP@", "#{opt_prefix}/Paperlane.app")
+    (bin/"paperlane").write launcher
+    (bin/"paperlane").chmod 0755
   end
 
   def caveats
@@ -38,19 +49,21 @@ class Paperlane < Formula
       Paperlane was built on this Mac and installed to:
         #{opt_prefix}/Paperlane.app
 
-      Homebrew does not copy apps into /Applications. To show Paperlane in
-      Applications, Spotlight, and Open With:
+      Finish putting it in Applications, Spotlight, and Open With:
 
-        mkdir -p ~/Applications
-        ln -sfn #{opt_prefix}/Paperlane.app ~/Applications/Paperlane.app
-
-      Then launch it with:
         paperlane
-        open ~/Applications/Paperlane.app
 
-      This formula builds from source with --HEAD because the project has no
-      tagged release. `brew install paperlane` from Homebrew's default catalog
-      does not install this app, and there is no cask: a cask would need a
+      That command links the app into /Applications when that folder is
+      writable, otherwise ~/Applications, and opens it. A later `paperlane`
+      just opens the same copy. It will not replace a Paperlane.app that
+      ./install.sh already put in Applications.
+
+      Before `brew uninstall paperlane`, remove that link:
+
+        paperlane --uninstall
+
+      `brew install paperlane` from Homebrew's default catalog does not
+      install this app, and there is no cask: a cask would need a
       downloadable, preferably notarized, .app.
 
       The build is signed ad-hoc on this machine. It is trusted here and
@@ -60,5 +73,7 @@ class Paperlane < Formula
 
   test do
     assert_predicate prefix/"Paperlane.app/Contents/MacOS/Paperlane", :exist?
+    assert_predicate bin/"paperlane", :executable?
+    assert_match opt_prefix/"Paperlane.app", (bin/"paperlane").read
   end
 end

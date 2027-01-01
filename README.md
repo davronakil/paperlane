@@ -67,21 +67,24 @@ If you already have [Homebrew](https://brew.sh):
 
 ```bash
 brew tap davronakil/paperlane https://github.com/davronakil/paperlane.git
-brew install --HEAD paperlane
-```
-
-`--HEAD` is required: the formula has no stable version to download.
-Homebrew keeps the built app in its own Cellar. To show it in Applications:
-
-```bash
-mkdir -p ~/Applications
-ln -sfn "$(brew --prefix)/opt/paperlane/Paperlane.app" ~/Applications/Paperlane.app
+brew install davronakil/paperlane/paperlane
 paperlane
 ```
 
-The first Homebrew command has to name the Git URL because this repository
-is not called `homebrew-paperlane`. A later `brew upgrade --fetch-HEAD paperlane`
-rebuilds from current `main`.
+The fully qualified name is what lets Homebrew load this third-party
+formula. The first command has to name the Git URL because this repository
+is not called `homebrew-paperlane`. This formula downloads a pinned source
+tarball, so the install command does not take `--HEAD`.
+
+`paperlane` links the built app into Applications (`/Applications` if your
+account can write there, otherwise `~/Applications`), registers it with
+Spotlight and **Open With**, and opens it. Later, `paperlane` just opens
+that copy. It will not replace a Paperlane that `./install.sh` already put
+in Applications.
+
+A later `brew update && brew upgrade paperlane` rebuilds from the formula's
+current source tarball. Run `paperlane` again after the upgrade so the
+Applications link points at the new build.
 
 ### If it stops and asks for something
 
@@ -114,7 +117,8 @@ git pull        # or download the ZIP again
 If you installed with Homebrew:
 
 ```bash
-brew upgrade --fetch-HEAD paperlane
+brew update
+brew upgrade paperlane
 ```
 
 ### Uninstall
@@ -128,7 +132,7 @@ Double-click **Uninstall Paperlane.command**, or from the source folder:
 If you installed with Homebrew:
 
 ```bash
-rm -f ~/Applications/Paperlane.app
+paperlane --uninstall
 brew uninstall paperlane
 brew untap davronakil/paperlane
 ```
