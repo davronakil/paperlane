@@ -6,11 +6,14 @@
 class Paperlane < Formula
   desc "PDF reader, form filler, and signer for macOS"
   homepage "https://github.com/davronakil/paperlane"
+  license "MIT"
   head "https://github.com/davronakil/paperlane.git", branch: "main"
 
   depends_on "node" => :build
   depends_on macos: :ventura
 
+  # npm downloads belong here: Homebrew runs fetch with network access, then
+  # runs install offline.
   def fetch
     system "npm", "ci"
   end
@@ -20,6 +23,8 @@ class Paperlane < Formula
       odie "Paperlane needs Apple's command line tools. Run: xcode-select --install"
     end
 
+    # Older Homebrew may skip fetch. Newer Homebrew populates node_modules
+    # during fetch and then forbids network access here.
     system "npm", "ci" unless (buildpath/"node_modules").exist?
     system "bash", "mac/build.sh"
 
@@ -27,10 +32,11 @@ class Paperlane < Formula
     odie "The Paperlane.app build did not produce an executable" unless (app/"Contents/MacOS/Paperlane").exist?
 
     prefix.install app
-    (bin/"paperlane").write <<~SH
-      #!/bin/bash
-      exec open "#{opt_prefix}/Paperlane.app" "$@"
-    SH
+
+    launcher = (buildpath/"mac/paperlane-brew.sh").read
+    launcher.gsub!("@PAPERLANE_APP@", "#{opt_prefix}/Paperlane.app")
+    (bin/"paperlane").write launcher
+    (bin/"paperlane").chmod 0755
   end
 
   def caveats
@@ -38,15 +44,18 @@ class Paperlane < Formula
       Paperlane was built on this Mac and installed to:
         #{opt_prefix}/Paperlane.app
 
-      Homebrew does not copy apps into /Applications. To show Paperlane in
-      Applications, Spotlight, and Open With:
+      Finish putting it in Applications, Spotlight, and Open With:
 
-        mkdir -p ~/Applications
-        ln -sfn #{opt_prefix}/Paperlane.app ~/Applications/Paperlane.app
-
-      Then launch it with:
         paperlane
-        open ~/Applications/Paperlane.app
+
+      That command links the app into /Applications when that folder is
+      writable, otherwise ~/Applications, and opens it. A later `paperlane`
+      just opens the same copy. It will not replace a Paperlane.app that
+      ./install.sh already put in Applications.
+
+      Before `brew uninstall paperlane`, remove that link:
+
+        paperlane --uninstall
 
       This formula builds from source with --HEAD because the project has no
       tagged release. `brew install paperlane` from Homebrew's default catalog
@@ -60,5 +69,7 @@ class Paperlane < Formula
 
   test do
     assert_predicate prefix/"Paperlane.app/Contents/MacOS/Paperlane", :exist?
+    assert_predicate bin/"paperlane", :executable?
+    assert_match opt_prefix/"Paperlane.app", (bin/"paperlane").read
   end
 end

@@ -250,6 +250,23 @@ describe('printed squares and comb fields', () => {
   });
 });
 
+describe('Homebrew formula', () => {
+  it('builds from HEAD, fetches npm first, and installs the paperlane launcher', () => {
+    const formula = fs.readFileSync(new URL('../Formula/paperlane.rb', import.meta.url), 'utf8');
+    const launcher = fs.readFileSync(new URL('../mac/paperlane-brew.sh', import.meta.url), 'utf8');
+    assert.match(formula, /license "MIT"/);
+    assert.match(formula, /head "https:\/\/github.com\/davronakil\/paperlane\.git"/);
+    assert.match(formula, /def fetch/);
+    assert.match(formula, /npm", "ci"/);
+    assert.match(formula, /mac\/paperlane-brew\.sh/);
+    assert.match(formula, /@PAPERLANE_APP@/);
+    assert.match(launcher, /--install/);
+    assert.match(launcher, /--uninstall/);
+    assert.match(launcher, /@PAPERLANE_APP@/);
+    assert.doesNotMatch(formula, /def post_install/);
+  });
+});
+
 describe('PNG alpha embedding', () => {
   it('writes an SMask so a transparent signature does not paint a box', async () => {
     // 2×1 PNG: left pixel transparent, right pixel opaque black.
