@@ -5,6 +5,8 @@ native macOS app. The PDF is read with `pdf.js`, edited in memory, and written
 back out with `pdf-lib` — all on your own machine. No account, no upload, and
 no network access at all once it is built.
 
+Paperlane is free and MIT licensed. See [LICENSE](LICENSE).
+
 ## Install it on your Mac
 
 Get the files, then run one command. It takes a couple of minutes the first
@@ -313,3 +315,8 @@ so it runs only on the machine that built it.
 `public/samples/membership-form.pdf` is a generated three-page document with a
 real AcroForm, a page of prose for text markup and search, and a page with
 `/Rotate 90` — handy for exercising every feature.
+
+## License
+
+Paperlane is free and MIT licensed. The full terms are in [LICENSE](LICENSE).
+Copyright © 2026 Davron Akil.
