@@ -9,48 +9,79 @@ Paperlane is free and MIT licensed. See [LICENSE](LICENSE).
 
 ## Install it on your Mac
 
-Get the files, then install. It takes a couple of minutes the first time, and
-you do not need to understand any of it. Paperlane needs **macOS 13 (Ventura)
-or newer**.
+Paperlane needs **macOS 13 (Ventura) or newer**. Every path below builds the
+app on your Mac. There is no ready-made download yet — see
+[why](#why-there-is-no-ready-made-download).
 
-### 1. Get the files
+### Terminal, one command
 
-**Without the Terminal:** click the green **Code** button at the top of
-[this page](https://github.com/davronakil/paperlane) → **Download ZIP**, then
-double-click the downloaded file to unzip it. You will get a folder called
-`paperlane-main`, probably in your Downloads.
+This does not need git. It downloads the source, builds Paperlane, and puts
+it in Applications:
 
-**Or in the Terminal:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/davronakil/paperlane/main/get-paperlane.sh -o /tmp/get-paperlane.sh
+bash /tmp/get-paperlane.sh
+```
+
+Or, if you already use git:
 
 ```bash
 git clone https://github.com/davronakil/paperlane.git
+cd paperlane
+./install.sh
 ```
 
-### 2. Install
+### Finder
 
-**Easiest:** open the unzipped (or cloned) folder and double-click
-**Install Paperlane.command**. A Terminal window opens, builds the app, puts
-it in Applications, and launches it.
+Click the green **Code** button at the top of
+[this page](https://github.com/davronakil/paperlane) → **Download ZIP**, then
+double-click the downloaded file to unzip it. Open the `paperlane-main`
+folder and double-click **Install Paperlane.command**.
 
 If macOS says the file is from an unidentified developer, **right-click**
 **Install Paperlane.command** → **Open** → **Open**. That is a one-time
 Gatekeeper prompt for a script you downloaded; it is not asking you to turn
 any security setting off.
 
-**Or in the Terminal:**
+From a folder you already have:
 
 ```bash
 cd ~/Downloads/paperlane-main     # or wherever the folder ended up
 ./install.sh
 ```
 
-That's it. Paperlane will open when it finishes. From then on it lives in
+Paperlane will open when the build finishes. From then on it lives in
 Applications (`/Applications` if your account can write there, otherwise
 `~/Applications`), shows up in Spotlight, and appears under **Open With**
 for any PDF.
 
-You can delete the source folder afterwards. Keep it if you want an easy
-update later.
+### Homebrew
+
+Homebrew can build Paperlane from source. It cannot install a prebuilt app,
+because this project has no GitHub Release, no tag, and no notarized `.app`.
+
+`brew install paperlane` from Homebrew's default catalog does **not**
+install this app. There is also no `brew install --cask paperlane`.
+
+If you already have [Homebrew](https://brew.sh):
+
+```bash
+brew tap davronakil/paperlane https://github.com/davronakil/paperlane.git
+brew install --HEAD paperlane
+```
+
+`--HEAD` is required: the formula has no stable version to download.
+Homebrew keeps the built app in its own Cellar. To show it in Applications:
+
+```bash
+mkdir -p ~/Applications
+ln -sfn "$(brew --prefix)/opt/paperlane/Paperlane.app" ~/Applications/Paperlane.app
+paperlane
+```
+
+The first Homebrew command has to name the Git URL because this repository
+is not called `homebrew-paperlane`. A later `brew upgrade --fetch-HEAD paperlane`
+rebuilds from current `main`.
 
 ### If it stops and asks for something
 
@@ -72,7 +103,7 @@ apps.
 
 ### Updating later
 
-Open the same source folder and install again:
+Run the Terminal one-liner again, or from a folder you already have:
 
 ```bash
 cd ~/Downloads/paperlane-main
@@ -80,17 +111,29 @@ git pull        # or download the ZIP again
 ./install.sh
 ```
 
-Or double-click **Install Paperlane.command** again.
+If you installed with Homebrew:
+
+```bash
+brew upgrade --fetch-HEAD paperlane
+```
 
 ### Uninstall
 
-Double-click **Uninstall Paperlane.command**, or:
+Double-click **Uninstall Paperlane.command**, or from the source folder:
 
 ```bash
 ./uninstall.sh
 ```
 
-That removes the app from Applications. Your PDFs are left alone.
+If you installed with Homebrew:
+
+```bash
+rm -f ~/Applications/Paperlane.app
+brew uninstall paperlane
+brew untap davronakil/paperlane
+```
+
+That removes the app. Your PDFs are left alone.
 
 ### Why there is no ready-made download
 
@@ -100,6 +143,10 @@ an Apple Developer ID and notarising it, or telling you to switch off the check
 that stops unidentified apps from running — and that is not advice worth
 giving. Building it yourself takes a couple of minutes and sidesteps the whole
 problem.
+
+That is also why Homebrew cannot offer a normal cask or a bottle, and why
+`brew install paperlane` is not a public install path. A notarized GitHub
+Release would be the missing piece for those.
 
 ## Working on it
 
