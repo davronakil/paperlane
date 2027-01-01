@@ -1,11 +1,15 @@
 # typed: false
 # frozen_string_literal: true
 
-# Head-only source formula. There is no GitHub Release, tag, or notarized
-# .app, so this cannot be a Homebrew cask and cannot ship a stable bottle.
+# Source formula. There is no notarized .app, so this cannot be a Homebrew
+# cask. The stable download is a pinned source tarball: `--HEAD` installs are
+# a Homebrew Tier 3 configuration and have failed here with "Empty installation".
 class Paperlane < Formula
   desc "PDF reader, form filler, and signer for macOS"
   homepage "https://github.com/davronakil/paperlane"
+  url "https://github.com/davronakil/paperlane/archive/a5411d391f724702450abb2fb5baba0446ed0064.tar.gz"
+  sha256 "5beb4c1e1204ba5541d190e286c767f2840d0825c808828660a817b9c150bd0c"
+  version "1.0"
   license "MIT"
   head "https://github.com/davronakil/paperlane.git", branch: "main"
 
@@ -57,9 +61,8 @@ class Paperlane < Formula
 
         paperlane --uninstall
 
-      This formula builds from source with --HEAD because the project has no
-      tagged release. `brew install paperlane` from Homebrew's default catalog
-      does not install this app, and there is no cask: a cask would need a
+      `brew install paperlane` from Homebrew's default catalog does not
+      install this app, and there is no cask: a cask would need a
       downloadable, preferably notarized, .app.
 
       The build is signed ad-hoc on this machine. It is trusted here and

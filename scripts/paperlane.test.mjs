@@ -255,6 +255,8 @@ describe('Homebrew formula', () => {
     const formula = fs.readFileSync(new URL('../Formula/paperlane.rb', import.meta.url), 'utf8');
     const launcher = fs.readFileSync(new URL('../mac/paperlane-brew.sh', import.meta.url), 'utf8');
     assert.match(formula, /license "MIT"/);
+    assert.match(formula, /url "https:\/\/github.com\/davronakil\/paperlane\/archive\/[0-9a-f]{40}\.tar\.gz"/);
+    assert.match(formula, /sha256 "[0-9a-f]{64}"/);
     assert.match(formula, /head "https:\/\/github.com\/davronakil\/paperlane\.git"/);
     assert.match(formula, /def fetch/);
     assert.match(formula, /npm", "ci"/);
