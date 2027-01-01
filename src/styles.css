@@ -501,6 +501,7 @@ select.field { padding: 0; }
   cursor: pointer;
 }
 .printed-box.on { color: #111; }
+.placed-mark { cursor: pointer; font-size: 14px; }
 .fields-hidden .printed-box { border-color: transparent; }
 
 /* ---------- misc chrome ---------- */

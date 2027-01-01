@@ -242,7 +242,9 @@ function AnnoList() {
             ? (a as any).text || '—'
             : a.kind === 'image'
               ? (a as any).label ?? 'Signature'
-              : LABEL[a.kind];
+              : a.kind === 'check' && a.mark === 'cross'
+                ? 'X'
+                : LABEL[a.kind];
         return (
           <div
             key={a.id}

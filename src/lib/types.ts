@@ -19,7 +19,8 @@ export type Tool =
   | 'arrow'
   | 'signature'
   | 'image'
-  | 'edittext';
+  | 'edittext'
+  | 'check';
 
 export interface BaseAnno {
   id: string;
@@ -77,13 +78,16 @@ export interface NoteAnno extends BaseAnno {
   color: string;
 }
 
-/** A check mark drawn into a printed square that is not an AcroForm widget. */
+/** A check mark or X drawn onto the page, including printed squares that
+ *  are not AcroForm widgets. */
 export interface CheckAnno extends BaseAnno {
   kind: 'check';
   x: number;
   y: number;
   w: number;
   h: number;
+  /** Defaults to a check mark when omitted, for marks placed before X existed. */
+  mark?: 'check' | 'cross';
 }
 
 export interface ImageAnno extends BaseAnno {

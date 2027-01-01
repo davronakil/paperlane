@@ -2,6 +2,7 @@ import { useStore } from '../state/store';
 import type { FontKey, Tool } from '../lib/types';
 import {
   IcArrow,
+  IcCheck,
   IcCursor,
   IcEllipse,
   IcEraser,
@@ -19,6 +20,7 @@ import {
   IcTextEdit,
   IcTrash,
   IcUnderline,
+  IcX,
 } from './Icons';
 
 const PALETTE = [
@@ -55,6 +57,7 @@ const SHAPES = new Set(['rect', 'ellipse', 'line', 'arrow']);
 
 export function Toolbar({ onSign }: { onSign: (k: 'signature' | 'initials') => void }) {
   const tool = useStore((s) => s.tool);
+  const checkMark = useStore((s) => s.checkMark);
   const markupColor = useStore((s) => s.color);
   const inkColor = useStore((s) => s.inkColor);
   const strokeWidth = useStore((s) => s.strokeWidth);
@@ -110,6 +113,35 @@ export function Toolbar({ onSign }: { onSign: (k: 'signature' | 'initials') => v
       ))}
 
       <div className="sep" />
+
+      <button
+        className={`tbtn${tool === 'check' ? ' on' : ''}`}
+        title="Place a check mark or X  (C)"
+        onClick={() => pick('check')}
+      >
+        {checkMark === 'cross' ? <IcX /> : <IcCheck />}
+        <span className="lbl">Check</span>
+      </button>
+      {tool === 'check' && (
+        <div className="pill" role="group" aria-label="Mark style">
+          <button
+            className={`tbtn${checkMark === 'check' ? ' on' : ''}`}
+            title="Check mark"
+            onClick={() => setState('checkMark', 'check')}
+          >
+            <IcCheck />
+            <span className="lbl">✓</span>
+          </button>
+          <button
+            className={`tbtn${checkMark === 'cross' ? ' on' : ''}`}
+            title="X"
+            onClick={() => setState('checkMark', 'cross')}
+          >
+            <IcX />
+            <span className="lbl">X</span>
+          </button>
+        </div>
+      )}
 
       <button className="tbtn" title="Signature" onClick={() => onSign('signature')}>
         <IcSign />

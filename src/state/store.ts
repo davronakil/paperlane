@@ -66,6 +66,8 @@ interface State {
 
   // view ----------------------------------------------------------------
   tool: Tool;
+  /** mark placed by the Check tool */
+  checkMark: 'check' | 'cross';
   /** colour for text-markup tools */
   color: string;
   /** colour for pen, shapes, text boxes and notes */
@@ -163,6 +165,7 @@ export const useStore = create<State>((set, get) => ({
   future: [],
 
   tool: 'select',
+  checkMark: 'check',
   color: '#ffd400',
   inkColor: '#e0453a',
   strokeWidth: 2,

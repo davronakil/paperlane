@@ -285,13 +285,14 @@ function FormLayerBase({
       })}
       {printed.map((box, i) => {
         const css = boxCss(geom, box.x, box.y, box.w, box.h);
-        const on = annos.some(
+        const mark = annos.find(
           (a) =>
             a.kind === 'check' &&
             a.page === page &&
             Math.abs(a.x - box.x) < 1.5 &&
             Math.abs(a.y - box.y) < 1.5,
         );
+        const on = !!mark;
         return (
           <button
             key={`printed::${i}`}
@@ -309,7 +310,7 @@ function FormLayerBase({
             }}
             onClick={() => labelClicks && checkAt(box)}
           >
-            {on ? '✓' : ''}
+            {on ? (mark && mark.kind === 'check' && mark.mark === 'cross' ? '×' : '✓') : ''}
           </button>
         );
       })}
@@ -342,8 +343,17 @@ function FormLayerBase({
           if (covered) return null;
           const css = boxCss(geom, a.x, a.y, a.w, a.h);
           return (
-            <div key={a.id} className="printed-box on" style={{ ...css, pointerEvents: 'none' }}>
-              ✓
+            <div
+              key={a.id}
+              className="printed-box on placed-mark"
+              style={{
+                ...css,
+                fontSize: Math.max(12, css.height * 0.95),
+                pointerEvents: labelClicks ? 'auto' : 'none',
+              }}
+              onClick={() => labelClicks && useStore.getState().set('selectedAnno', a.id)}
+            >
+              {a.mark === 'cross' ? '×' : '✓'}
             </div>
           );
         })}

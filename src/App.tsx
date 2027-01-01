@@ -418,6 +418,7 @@ export default function App() {
         r: 'rect',
         o: 'ellipse',
         l: 'line',
+        c: 'check',
       };
       const tool = map[e.key.toLowerCase()];
       if (tool && !mod) {
@@ -637,7 +638,11 @@ export default function App() {
             <Viewer />
           </>
         ) : (
-          <Welcome onOpen={open} onSample={openSample} />
+          <Welcome
+            onOpen={open}
+            onSample={openSample}
+            onChoose={isNative ? chooseFile : undefined}
+          />
         )}
       </div>
 

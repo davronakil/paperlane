@@ -22,7 +22,7 @@ import {
   type PrintedBox,
 } from '../lib/printedBoxes';
 
-const DRAW_TOOLS = new Set(['ink', 'eraser', 'text', 'note', 'rect', 'ellipse', 'line', 'arrow']);
+const DRAW_TOOLS = new Set(['ink', 'eraser', 'text', 'note', 'rect', 'ellipse', 'line', 'arrow', 'check']);
 const MARKUP_TOOLS = new Set(['highlight', 'underline', 'strike']);
 
 export interface PageHandle {
@@ -68,6 +68,7 @@ export function Page({
   const [printed, setPrinted] = useState<PrintedBox[]>([]);
 
   const tool = useStore((s) => s.tool);
+  const checkMark = useStore((s) => s.checkMark);
   const zoom = useStore((s) => s.zoom);
   const fitMode = useStore((s) => s.fitMode);
   const color = useStore((s) => s.inkColor);
@@ -381,6 +382,22 @@ export function Page({
       return;
     }
 
+    if (tool === 'check') {
+      const size = 16;
+      addAnno({
+        id: uid(),
+        page: idx,
+        kind: 'check',
+        createdAt: Date.now(),
+        x: px - size / 2,
+        y: py - size / 2,
+        w: size,
+        h: size,
+        mark: checkMark,
+      });
+      return;
+    }
+
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drawing.current = {
       kind: tool,
@@ -571,7 +588,9 @@ export function Page({
                 transform: pdfSpaceTransform(geom),
               }}
             >
-              {(pageFields.length > 0 || printed.length > 0) && (
+              {(pageFields.length > 0 ||
+                printed.length > 0 ||
+                pageAnnos.some((a) => a.kind === 'check')) && (
                 <FormLayer
                   fields={pageFields}
                   geom={geom}
